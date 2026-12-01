@@ -52,10 +52,17 @@ type internal KeyMap<'k, 'v when 'k: equality>() =
         else
             direct.get k
 
+    // `inline` for Fable only: .NET cannot inline these into Fable.Ripple.Dom (FS1118).
+#if FABLE_COMPILER
     member inline this.Has(k: 'k) : bool = not (isNull (box (this.Get k)))
 
     // `'v` must be a class: Fable erases the voption and tests ValueNone with `== null`.
     member inline this.TryGet(k: 'k) : 'v voption = unbox (this.Get k)
+#else
+    member this.Has(k: 'k) : bool = not (isNull (box (this.Get k)))
+
+    member this.TryGet(k: 'k) : 'v voption = unbox (this.Get k)
+#endif
 
     member _.Set(k: 'k, v: 'v) =
         if isObject k then
