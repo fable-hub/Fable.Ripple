@@ -499,6 +499,50 @@ let private numericText () : DomItem =
                 ]
         ]
 
+let private onMount () : DomItem =
+    let visible = Var.create false
+    let refConnected = Var.create ""
+    let mountConnected = Var.create ""
+    let cleanups = Var.create 0
+
+    Html.div
+        [
+            Html.button
+                [
+                    attr.id "toggle"
+                    on.click (fun _ -> visible.Value <- not visible.Value)
+                ]
+            Html.show (
+                visible,
+                fun () ->
+                    Html.input
+                        [
+                            attr.id "field"
+                            attr.ref (fun el -> refConnected.Value <- string el.isConnected)
+                            attr.onMount (fun el ->
+                                mountConnected.Value <- string el.isConnected
+                                el.focus ()
+                                Signal.onCleanup (fun () -> cleanups.Value <- cleanups.Peek() + 1)
+                            )
+                        ]
+            )
+            Html.output
+                [
+                    attr.id "ref"
+                    Html.text refConnected
+                ]
+            Html.output
+                [
+                    attr.id "mount"
+                    Html.text mountConnected
+                ]
+            Html.output
+                [
+                    attr.id "cleanups"
+                    Html.text (fun () -> string cleanups.Value)
+                ]
+        ]
+
 let all: (string * (unit -> DomItem)) list =
     [
         "ReactiveText", reactiveText
@@ -516,4 +560,5 @@ let all: (string * (unit -> DomItem)) list =
         "NumericAttributes", numericAttributes
         "NumericTemplate", numericTemplate
         "MountDisposal", mountDisposal
+        "OnMount", onMount
     ]

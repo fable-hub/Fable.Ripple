@@ -204,6 +204,23 @@ let tests =
             )
 
             testComponent (
+                "onMount runs with the element in the document, and its cleanups run on removal",
+                "OnMount",
+                fun root ->
+                    promise {
+                        do! click (root.locator "#toggle")
+                        do! assertLocator (root.locator "#ref") (haveText "false")
+                        do! assertLocator (root.locator "#mount") (haveText "true")
+                        do! assertLocator (root.locator "#field") beFocused
+                        do! click (root.locator "#toggle")
+                        do! assertLocator (root.locator "#cleanups") (haveText "1")
+                        do! click (root.locator "#toggle")
+                        do! assertLocator (root.locator "#field") beFocused
+                        do! assertLocator (root.locator "#cleanups") (haveText "1")
+                    }
+            )
+
+            testComponent (
                 "Svg elements are created in the SVG namespace",
                 "Svg",
                 fun root ->

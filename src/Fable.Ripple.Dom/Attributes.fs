@@ -396,3 +396,28 @@ type attr =
             else
                 f (e :?> HTMLElement)
         )
+
+    /// Run `f` once the element is in the document: focus it, measure it, or mount a
+    /// widget that needs a connected element. Effects and `Signal.onCleanup`
+    /// registered in `f` tear down with the element.
+    static member onMount(f: HTMLElement -> unit) : DomItem =
+        Apply(fun e ->
+            if Recording.active then
+                Recording.dynamic <- true
+            else
+                let mutable removed = false
+                let mutable mounted: System.IDisposable = null
+
+                Signal.onCleanup (fun () ->
+                    removed <- true
+
+                    if not (isNull mounted) then
+                        mounted.Dispose()
+                )
+
+                // Ripple inserts the element at the end of the synchronous build that created it.
+                microtask (fun () ->
+                    if not removed then
+                        mounted <- snd (Signal.root (fun () -> f (e :?> HTMLElement)))
+                )
+        )

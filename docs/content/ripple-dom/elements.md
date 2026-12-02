@@ -210,7 +210,7 @@ shapes.
 
 ## Refs
 
-`attr.ref`{fsharp} hands you the raw `HTMLElement`{fsharp} - to attach an observer, mount a third-party widget, or read a measurement:
+`attr.ref`{fsharp} hands you the raw `HTMLElement`{fsharp} - to attach an observer or mount a third-party widget:
 
 ```fsharp
 Html.div [ attr.ref (fun el -> el.textContent <- "reached directly") ]
@@ -218,7 +218,15 @@ Html.div [ attr.ref (fun el -> el.textContent <- "reached directly") ]
 
 It runs while the element is being built, inside the enclosing scope, so a `Signal.onCleanup`{fsharp} registered in it tears down with the element.
 
-The element is not in the document yet. `focus()`{fsharp} does nothing, `getBoundingClientRect()`{fsharp} returns zeros, and `dialog.showModal()`{fsharp} throws. Defer those to an event or a timeout.
+The element is not in the document yet. `focus()`{fsharp} does nothing, `getBoundingClientRect()`{fsharp} returns zeros, and `dialog.showModal()`{fsharp} throws.
+
+`attr.onMount`{fsharp} runs after the element is in the document. Use it for focus, measurements and widgets that need a connected element:
+
+```fsharp
+Html.input [ attr.onMount (fun el -> el.focus ()) ]
+```
+
+The callback runs in its own scope, which is disposed with the element. Effects and `Signal.onCleanup`{fsharp} registered in it tear down with the element. When the element is removed in the same task that created it, the callback does not run.
 
 ## SVG
 
