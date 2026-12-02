@@ -54,6 +54,17 @@ type Var<'T> internal (initial: 'T, compute: (unit -> 'T) voption, equals: 'T ->
     /// Set the value (same as the `Value` setter).
     member this.Set(v: 'T) = this.Value <- v
 
+    /// <summary>
+    /// Notify the readers of this source without changing its value: effects that
+    /// read it run again and computeds that read it recompute. Throws on a computed.
+    /// </summary>
+    /// <example>
+    /// <code lang="fsharp">
+    /// let page = Var.create "&lt;h1&gt;Hello&lt;/h1&gt;"
+    /// Signal.autorun (fun () -> reload page.Value)
+    /// page.Notify() // reload runs again with the same page
+    /// </code>
+    /// </example>
     member this.Notify() =
         if NodeFlags.has NodeFlags.IsComputed this.Flags then
             invalidOp "Cannot notify the readers of a computed signal."
