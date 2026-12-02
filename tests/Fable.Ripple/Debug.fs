@@ -1175,15 +1175,17 @@ let tests =
 
                     scopeId <- (Debug.rootScopes ()).[0]
 
-                    for i in 1..1000 do
-                        trig.Value <- i
+                    let write first last =
+                        for i in first..last do
+                            trig.Value <- i
+
+                    write 1 1000
 
                     do! Async.Sleep 0
                     collectGarbage ()
                     do! Async.Sleep 0
 
-                    for i in 1001..3000 do
-                        trig.Value <- i
+                    write 1001 3000
 
                     let count = Fable.Ripple.Internal.Diagnostics.scopes.[scopeId].Sources.Count
                     assertThat (count < 2100) (isEqualTo true)
