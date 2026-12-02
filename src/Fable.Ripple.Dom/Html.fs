@@ -513,6 +513,13 @@ type Html =
             Signal.untracked (fun () -> f current)
         )
 
+    /// `switch` with tupled arguments.
+    static member switchWith(s: Signal<'T>, f: 'T -> DomItem) : DomItem =
+        Html.dynamic (fun () ->
+            let current = s.Value
+            Signal.untracked (fun () -> f current)
+        )
+
     /// A subtree rebuilt from one signal source: `f` receives the value, and only
     /// that source can rebuild it.
     ///
@@ -524,7 +531,7 @@ type Html =
     // assembly from here (`Signal.untracked`) makes the in-browser compiler fetch
     // that assembly's source by absolute path, which 404s.
     static member inline switch (s: Signal<'a>) (f: 'a -> DomItem) : DomItem =
-        Html.switchWith ((fun () -> s.Value), f)
+        Html.switchWith (s, f)
 
     /// Reactive conditional: renders `whenTrue ()` while `cond` holds, otherwise
     /// nothing. The active branch is built fresh when it appears and disposed when

@@ -203,12 +203,37 @@ let private effectDisposal () : DomItem =
             counter "runs" runs
         ]
 
+let private switchNotify () : DomItem =
+    let page = Var.create "a"
+    let builds = Var.create 0
+
+    Html.div
+        [
+            button "same" (fun () -> page.Value <- "a")
+            button "notify" (fun () -> page.Notify())
+
+            Html.switch
+                page
+                (fun page ->
+                    builds.Value <- builds.Peek() + 1
+
+                    Html.p
+                        [
+                            attr.id "page"
+                            Html.text page
+                        ]
+                )
+
+            counter "builds" builds
+        ]
+
 let all: (string * (unit -> DomItem)) list =
     [
         "Show", show
         "ShowFallback", showFallback
         "Switch", switch
         "SwitchWith", switchWith
+        "SwitchNotify", switchNotify
         "Dynamic", dynamic
         "EffectDisposal", effectDisposal
     ]

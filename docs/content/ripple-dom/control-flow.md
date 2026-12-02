@@ -139,6 +139,25 @@ If you do reach for `Html.dynamic`{fsharp}, `Signal.peek`{fsharp} reads a value 
 
 For mutually exclusive branches that each hold form state, a few `Html.show`{fsharp}s can beat one switch: each `show`{fsharp} re-evaluates only its own condition, so a signal read in one branch cannot wipe another branch's fields.
 
+## Recreating an element
+
+A binding updates an element in place. Some elements must be replaced instead, for example an `iframe`{fsharp} that must reload, a `video`{fsharp} with a new source, or a third-party widget that cannot change its options.
+
+`Html.switch`{fsharp} creates a new element each time its signal changes:
+
+```fsharp
+let page = Var.create ""
+
+Html.switch page (fun page ->
+    Html.iframe
+        [
+            attr.sandbox "allow-scripts"
+            attr.srcdoc page
+        ])
+```
+
+`page.Notify()`{fsharp} also creates a new element, with the same value. Use it to reload the frame with an unchanged page. See [Notifying without a change](../ripple/cutoff.md#notifying-without-a-change).
+
 ## Keyed lists
 
 `Html.each`{fsharp} renders one element per item and reconciles by key: an item whose key survives a change keeps its DOM node - and everything in it - rather than being rebuilt:
