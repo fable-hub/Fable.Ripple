@@ -59,3 +59,9 @@ query.Value <- "adaptive" // searching 'adaptive' (page 2 at the time)
 ```
 
 The effect reads `page`{fsharp} without depending on it, so writing `page`{fsharp} reruns nothing. Writing `query`{fsharp} reruns the effect, and it sees the current page.
+
+## Where reads subscribe
+
+A read subscribes only while an effect, a computed or a DOM binding runs. This includes reads in the functions that they call. A read that runs at another time, for example at the top level of a module, is a plain read.
+
+Every `on.*`{fsharp} handler in [Fable.Ripple.Dom](../ripple-dom/events.md) runs untracked. This is also true when an effect dispatches the event, for example with `el.click()`{fsharp} or `el.focus()`{fsharp}.

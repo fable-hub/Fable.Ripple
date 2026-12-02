@@ -445,17 +445,19 @@ module Base =
 
     /// Attach an event listener; the handler is cast to its concrete event type
     /// (erased) and its writes are auto-batched into one flush per event.
-    /// Attach a listener whose handler runs batched, and under the row context
+    /// Attach a listener whose handler runs untracked and batched, and under the row context
     /// the listener was created in, if any.
     let listen (element: Node) (name: string) (handler: Event -> unit) =
         let context = Signal.context ()
 
 #if DEBUG
         let run (event: Event) =
-            if isNull context then
-                Signal.batch (fun () -> handler event)
-            else
-                Signal.withContext context (fun () -> Signal.batch (fun () -> handler event))
+            Signal.untracked (fun () ->
+                if isNull context then
+                    Signal.batch (fun () -> handler event)
+                else
+                    Signal.withContext context (fun () -> Signal.batch (fun () -> handler event))
+            )
 
         element.addEventListener (
             name,
@@ -472,10 +474,14 @@ module Base =
         element.addEventListener (
             name,
             Some(fun event ->
-                if isNull context then
-                    Signal.batch (fun () -> handler event)
-                else
-                    Signal.withContext context (fun () -> Signal.batch (fun () -> handler event))
+                Signal.untracked (fun () ->
+                    if isNull context then
+                        Signal.batch (fun () -> handler event)
+                    else
+                        Signal.withContext
+                            context
+                            (fun () -> Signal.batch (fun () -> handler event))
+                )
             )
         )
 #endif
