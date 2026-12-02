@@ -54,6 +54,17 @@ type Var<'T> internal (initial: 'T, compute: (unit -> 'T) voption, equals: 'T ->
     /// Set the value (same as the `Value` setter).
     member this.Set(v: 'T) = this.Value <- v
 
+    member this.Notify() =
+        if NodeFlags.has NodeFlags.IsComputed this.Flags then
+            invalidOp "Cannot notify the readers of a computed signal."
+
+#if DEBUG
+        if Diagnostics.enabled then
+            Diagnostics.write this (box value) (box value)
+#endif
+
+        Scheduler.notifyChange this
+
 #if DEBUG
     member internal _.Current: obj = box value
 

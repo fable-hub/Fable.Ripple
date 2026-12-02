@@ -374,6 +374,89 @@ let tests =
                     assertThat (runs.Value - before) (isEqualTo 1)
             )
 
+            test (
+                "Notify re-runs the readers of an unchanged source",
+                fun _ ->
+                    let page = Var.create "a"
+                    let mutable runs = 0
+
+                    Signal.effect (fun () ->
+                        page.Value |> ignore
+                        runs <- runs + 1
+                    )
+                    |> ignore
+
+                    page.Notify()
+                    page.Notify()
+
+                    assertThat runs (isEqualTo 3)
+                    assertThat page.Value (isEqualTo "a")
+            )
+
+            test (
+                "Notify stops at a computed whose value is unchanged",
+                fun _ ->
+                    let n = Var.create 2
+                    let isEven = Signal.map (fun v -> v % 2 = 0) n
+                    let mutable computes = 0
+                    let mutable runs = 0
+
+                    let watched =
+                        Signal.computed (fun () ->
+                            computes <- computes + 1
+                            n.Value
+                        )
+
+                    Signal.effect (fun () ->
+                        isEven.Value |> ignore
+                        watched.Value |> ignore
+                        runs <- runs + 1
+                    )
+                    |> ignore
+
+                    n.Notify()
+
+                    assertThat computes (isEqualTo 2)
+                    assertThat runs (isEqualTo 1)
+            )
+
+            test (
+                "Notify inside a batch runs each reader once",
+                fun _ ->
+                    let page = Var.create "a"
+                    let mutable runs = 0
+
+                    Signal.effect (fun () ->
+                        page.Value |> ignore
+                        runs <- runs + 1
+                    )
+                    |> ignore
+
+                    Signal.batch (fun () ->
+                        page.Value <- "a"
+                        page.Notify()
+                        page.Notify()
+                    )
+
+                    assertThat runs (isEqualTo 2)
+            )
+
+            test (
+                "Notify on a computed through a downcast throws",
+                fun _ ->
+                    let a = Var.create 1
+                    let doubled = Signal.map (fun v -> v * 2) a
+
+                    let threw =
+                        try
+                            (unbox<Var<int>> doubled).Notify()
+                            false
+                        with _ ->
+                            true
+
+                    assertThat threw (isEqualTo true)
+            )
+
             (*
                 Dynamic dependencies
             *)
