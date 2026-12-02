@@ -68,3 +68,30 @@ items.Value <- [ 2; 1; 3 ] // rebuilt, same content: sorted = [1; 2; 3] again
 ```
 
 The write recomputes `sorted`{fsharp} to `[1; 2; 3]`{fsharp} - structurally the same as before, but a freshly built list. Under the default comparison the effect would not rerun; under reference equality it does. That is the trade: no structural compare on every change, at the price of reacting to rebuilds that changed nothing.
+
+## Notifying without a change
+
+`Notify`{fsharp} runs the readers of a source again without changing its value. Use it when a reader has a side effect that must repeat, for example reloading a frame with the same page:
+
+```fsharp live
+open Fable.Ripple
+
+let page = Var.create "<h1>Hello</h1>"
+
+// Runs immediately: reload <h1>Hello</h1>
+Signal.effect (fun () -> printfn "reload %s" page.Value) |> ignore
+
+page.Value <- "<h1>Hello</h1>" // equal value, nothing runs
+page.Notify() // reload <h1>Hello</h1>
+```
+
+The cutoff still applies after the source. A computed that reads the source recomputes, and its readers run only when its value changes.
+
+To write a value and notify in both cases, write and notify in one batch. The readers run once:
+
+```fsharp
+Signal.batch (fun () ->
+    page.Value <- next
+    page.Notify()
+)
+```
