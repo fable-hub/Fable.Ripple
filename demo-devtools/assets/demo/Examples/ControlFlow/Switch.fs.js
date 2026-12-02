@@ -5,7 +5,7 @@ import { ofArray, singleton } from "../../fable_modules/fable-library-js.5.28.0/
 import { Var$1__Peek, Var$1__get_Value, Var$1__set_Value_2B595 } from "../../../src/Fable.Ripple/Types.fs.js";
 import { Signal_onCleanup, Var_create } from "../../../src/Fable.Ripple/Api.fs.js";
 import { attr_custom_1B55B38A, attr_placeholder_Z721C83C5, attr_role_Z721C83C5 } from "../../../src/Fable.Ripple.Dom/Attributes.fs.js";
-import { Html_article_Z714D7FBE, Html_button_Z714D7FBE, Html_div_Z714D7FBE, Html_dynamic_70E9CA6A, Html_fragment_Z714D7FBE, Html_header_Z721C83C5, Html_input_Z714D7FBE, Html_p_Z714D7FBE, Html_switchWith_33B7F5DC, Html_text_5106B011, Html_text_Z721C83C5 } from "../../../src/Fable.Ripple.Dom/Html.fs.js";
+import { Html_article_Z714D7FBE, Html_button_Z714D7FBE, Html_div_Z714D7FBE, Html_dynamic_70E9CA6A, Html_fragment_Z714D7FBE, Html_header_Z721C83C5, Html_input_Z714D7FBE, Html_p_Z714D7FBE, Html_switchWith_69E4E667, Html_text_5106B011, Html_text_Z721C83C5 } from "../../../src/Fable.Ripple.Dom/Html.fs.js";
 import { on_click_2527B487 } from "../../../src/Fable.Ripple.Dom/Events.fs.js";
 import { Try_observe } from "../Components.fs.js";
 import { readout } from "../Widgets.fs.js";
@@ -63,7 +63,7 @@ function render() {
 			readout("rebuilds", () => int32ToString(Var$1__get_Value(dynamicBuilds)))
 		])), Html_article_Z714D7FBE(ofArray([
 			Html_header_Z721C83C5("Html.switch"),
-			Html_switchWith_33B7F5DC(() => tab.Value, (current_1) => {
+			Html_switchWith_69E4E667(tab, (current_1) => {
 				Var$1__set_Value_2B595(switchBuilds, Var$1__get_Value(switchBuilds) + 1 | 0);
 				return Html_div_Z714D7FBE(ofArray([Html_p_Z714D7FBE(singleton(Html_text_5106B011(() => {
 					const arg_2 = title(current_1);

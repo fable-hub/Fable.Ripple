@@ -88,6 +88,17 @@ export function Var$1__Set_2B595(this$, v) {
 }
 
 /**
+ * Notify the readers of this source without changing its value: effects that
+ * read it run again and computeds that read it recompute. Throws on a computed.
+ */
+export function Var$1__Notify(this$) {
+    if ((ReactiveNode__get_Flags(this$) & 64) !== 0) {
+        throw Operators_InvalidOp("Cannot notify the readers of a computed signal.");
+    }
+    notifyChange(this$);
+}
+
+/**
  * Read the current value without registering a dependency.
  */
 export function Var$1__Peek(this$) {

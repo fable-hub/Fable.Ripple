@@ -4,7 +4,7 @@ import { split } from "../../demo/fable_modules/fable-library-js.5.28.0/String.j
 import { item } from "../../demo/fable_modules/fable-library-js.5.28.0/Array.js";
 import { head, isEmpty, tail } from "../../demo/fable_modules/fable-library-js.5.28.0/List.js";
 import { Diagnostics_captureSite, Diagnostics_duringEvent, Diagnostics_enabled, Diagnostics_originNext, Diagnostics_recording, Diagnostics_writingFrom } from "../Fable.Ripple/Internal/Diagnostics.fs.js";
-import { Signal_batch, Signal_context, Signal_withContext } from "../Fable.Ripple/Api.fs.js";
+import { Signal_batch, Signal_context, Signal_untracked, Signal_withContext } from "../Fable.Ripple/Api.fs.js";
 import { Binding_autorunOn, DomDescription_describeTarget } from "./DomDescription.fs.js";
 //#region ../src/Fable.Ripple.Dom/Base.fs.js
 /**
@@ -220,18 +220,20 @@ function Base_bindProperty(name, callback) {
 /**
 * Attach an event listener; the handler is cast to its concrete event type
 * (erased) and its writes are auto-batched into one flush per event.
-* Attach a listener whose handler runs batched, and under the row context
+* Attach a listener whose handler runs untracked and batched, and under the row context
 * the listener was created in, if any.
 */
 function Base_listen(element, name, handler) {
 	const context = Signal_context();
 	const run = (event) => {
-		if (context == null) Signal_batch(() => {
-			handler(event);
-		});
-		else Signal_withContext(context, () => {
-			Signal_batch(() => {
+		Signal_untracked(() => {
+			if (context == null) Signal_batch(() => {
 				handler(event);
+			});
+			else Signal_withContext(context, () => {
+				Signal_batch(() => {
+					handler(event);
+				});
 			});
 		});
 	};

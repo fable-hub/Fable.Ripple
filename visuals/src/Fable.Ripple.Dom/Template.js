@@ -1,8 +1,8 @@
 
-import { Signal_setContext, Signal_autorun, Signal_context } from "../Fable.Ripple/Api.js";
+import { Signal_setContext, Signal_autorunKept, Signal_context } from "../Fable.Ripple/Api.js";
 import { defaultOf, comparePrimitives, Exception } from "../../fable_modules/fable-library-js.5.28.0/Util.js";
 import { class_type } from "../../fable_modules/fable-library-js.5.28.0/Reflection.js";
-import { value } from "../../fable_modules/fable-library-js.5.28.0/Option.js";
+import { value as value_1 } from "../../fable_modules/fable-library-js.5.28.0/Option.js";
 import { min } from "../../fable_modules/fable-library-js.5.28.0/Double.js";
 import { initialize, item } from "../../fable_modules/fable-library-js.5.28.0/Array.js";
 import { Base_toElement, Base_Recording_stop, Base_Recording_start, Base_listen } from "./Base.js";
@@ -50,10 +50,10 @@ function Template_pathOf(root, node) {
         let s = n.previousSibling;
         while (s != null) {
             index = ((index + 1) | 0);
-            s = value(s).previousSibling;
+            s = value_1(s).previousSibling;
         }
         void (path.push(index));
-        n = value(n.parentNode);
+        n = value_1(n.parentNode);
     }
     path.reverse();
     return path;
@@ -121,7 +121,7 @@ function Template_apply(binding, node, row) {
     switch (matchValue) {
         case 0: {
             let prev = defaultOf();
-            Signal_autorun(() => {
+            Signal_autorunKept(() => {
                 const v = binding.Fn();
                 if (!(v === prev)) {
                     prev = v;

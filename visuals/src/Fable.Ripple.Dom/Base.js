@@ -3,7 +3,7 @@ import { record_type, obj_type, string_type, enum_type, int32_type, class_type }
 import { Record } from "../../fable_modules/fable-library-js.5.28.0/Types.js";
 import { Exception, defaultOf, createAtom } from "../../fable_modules/fable-library-js.5.28.0/Util.js";
 import { tail, head, isEmpty } from "../../fable_modules/fable-library-js.5.28.0/List.js";
-import { Signal_withContext, Signal_batch, Signal_context, Signal_autorun } from "../Fable.Ripple/Api.js";
+import { Signal_withContext, Signal_batch, Signal_untracked, Signal_context, Signal_autorunKept } from "../Fable.Ripple/Api.js";
 import { split, float64ToString } from "../../fable_modules/fable-library-js.5.28.0/String.js";
 import { item as item_1 } from "../../fable_modules/fable-library-js.5.28.0/Array.js";
 
@@ -235,6 +235,15 @@ export function Base_attribute(name, value) {
     };
 }
 
+export function Base_ariaBool(v) {
+    if (v) {
+        return "true";
+    }
+    else {
+        return "false";
+    }
+}
+
 /**
  * Reactive attribute driven by an auto-tracked callback. The DOM is written
  * only when the callback's result differs from the last value written.
@@ -246,7 +255,7 @@ export function Base_bindAttribute(name, callback) {
         }
         else {
             let prev = defaultOf();
-            Signal_autorun(() => {
+            Signal_autorunKept(() => {
                 const v = callback();
                 if (!(v === prev)) {
                     prev = v;
@@ -275,7 +284,7 @@ export function Base_bindNumberAttribute(name, callback) {
         }
         else {
             let prev = Number.NaN;
-            Signal_autorun(() => {
+            Signal_autorunKept(() => {
                 const v = callback();
                 if (v !== prev) {
                     prev = v;
@@ -316,7 +325,7 @@ export function Base_bindStyleProperty(name, callback) {
         else {
             const style = element.style;
             let prev = defaultOf();
-            Signal_autorun(() => {
+            Signal_autorunKept(() => {
                 const v = callback();
                 if (!(v === prev)) {
                     prev = v;
@@ -361,7 +370,7 @@ export function Base_bindBooleanAttribute(name, callback) {
         else {
             let prev = false;
             let first = true;
-            Signal_autorun(() => {
+            Signal_autorunKept(() => {
                 const v = callback();
                 if (first ? true : (v !== prev)) {
                     first = false;
@@ -408,7 +417,7 @@ export function Base_bindProperty(name, callback) {
         else {
             let prev = defaultOf();
             let first = true;
-            Signal_autorun(() => {
+            Signal_autorunKept(() => {
                 const v = callback();
                 if (first ? true : !(v === prev)) {
                     first = false;
@@ -430,24 +439,26 @@ export function Base_bindPropertySignal(name, signal) {
 /**
  * Attach an event listener; the handler is cast to its concrete event type
  * (erased) and its writes are auto-batched into one flush per event.
- * Attach a listener whose handler runs batched, and under the row context
+ * Attach a listener whose handler runs untracked and batched, and under the row context
  * the listener was created in, if any.
  */
 export function Base_listen(element, name, handler) {
     const context = Signal_context();
     element.addEventListener(name, (event) => {
-        if (context == null) {
-            Signal_batch(() => {
-                handler(event);
-            });
-        }
-        else {
-            Signal_withContext(context, () => {
+        Signal_untracked(() => {
+            if (context == null) {
                 Signal_batch(() => {
                     handler(event);
                 });
-            });
-        }
+            }
+            else {
+                Signal_withContext(context, () => {
+                    Signal_batch(() => {
+                        handler(event);
+                    });
+                });
+            }
+        });
     });
 }
 
@@ -570,7 +581,7 @@ export function Base_ClassList_bind(callback) {
         }
         else {
             const applied = new Set();
-            Signal_autorun(() => {
+            Signal_autorunKept(() => {
                 const next_1 = new Set();
                 const next = next_1;
                 let rest = callback();
@@ -624,7 +635,7 @@ export function Base_ClassList_bindAll(callback) {
         }
         else {
             const applied = new Set();
-            Signal_autorun(() => {
+            Signal_autorunKept(() => {
                 const next_1 = new Set();
                 const next = next_1;
                 let rest = callback();
@@ -685,7 +696,7 @@ export function Base_ClassList_bindToggle(name, callback) {
         else {
             let prev = false;
             let first = true;
-            Signal_autorun(() => {
+            Signal_autorunKept(() => {
                 const v = callback();
                 if (first ? true : (v !== prev)) {
                     first = false;

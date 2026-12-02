@@ -2,10 +2,10 @@
 import { class_type } from "../../fable_modules/fable-library-js.5.28.0/Reflection.js";
 import { EmptyMarker, Base_Recording_splice, Base_toElement, Base_applyItems, Base_emptyMarker, Base_Recording_text, Base_Recording_active, Base_createElement } from "./Base.js";
 import { Exception, disposeSafe, defaultOf } from "../../fable_modules/fable-library-js.5.28.0/Util.js";
-import { Signal_untracked, Signal_computed, Signal_onCleanup, Signal_root, Signal_autorun } from "../Fable.Ripple/Api.js";
+import { Signal_untracked, Signal_computed, Signal_onCleanup, Signal_root, Signal_autorunKept } from "../Fable.Ripple/Api.js";
 import { singleton } from "../../fable_modules/fable-library-js.5.28.0/List.js";
+import { ofNullable, value as value_3 } from "../../fable_modules/fable-library-js.5.28.0/Option.js";
 import { keyedEach } from "./Dom.js";
-import { ofNullable, value as value_2 } from "../../fable_modules/fable-library-js.5.28.0/Option.js";
 import { Template_compile } from "./Template.js";
 import { concat } from "../../fable_modules/fable-library-js.5.28.0/String.js";
 
@@ -41,7 +41,7 @@ export function Html_text_5106B011(f) {
     }
     else {
         let prev = defaultOf();
-        Signal_autorun(() => {
+        Signal_autorunKept(() => {
             const v = f();
             if (!(v === prev)) {
                 prev = v;
@@ -631,6 +631,18 @@ export function Html_get_none() {
 }
 
 /**
+ * `render value` for `Some value`, `Html.none` for `None`.
+ */
+export function Html_ofOption(render, value) {
+    if (value == null) {
+        return Html_get_none();
+    }
+    else {
+        return render(value_3(value));
+    }
+}
+
+/**
  * Splice a `Node` built elsewhere - SVG, a server-rendered fragment, or the
  * output of a non-Fable library - as a child. Standard DOM rules apply: a node
  * already mounted is *moved*, not copied.
@@ -656,7 +668,7 @@ export function Html_each_Z7426A257(getItems, keyOf, render) {
         const anchor = document.createComment("each");
         parent.appendChild(anchor);
         const build = (anchor_1) => {
-            keyedEach(value_2(anchor_1.parentNode), anchor_1, getItems, keyOf, (x) => Base_toElement(render(x)));
+            keyedEach(value_3(anchor_1.parentNode), anchor_1, getItems, keyOf, (x) => Base_toElement(render(x)));
         };
         if (Base_Recording_active()) {
             Base_Recording_splice(anchor, build);
@@ -685,7 +697,7 @@ export function Html_template_19CC1398(getItems, keyOf, render) {
         parent.appendChild(anchor);
         const build = (anchor_1) => {
             const patternInput = Template_compile(render);
-            keyedEach(value_2(anchor_1.parentNode), anchor_1, getItems, keyOf, patternInput[0]);
+            keyedEach(value_3(anchor_1.parentNode), anchor_1, getItems, keyOf, patternInput[0]);
         };
         if (Base_Recording_active()) {
             Base_Recording_splice(anchor, build);
@@ -714,7 +726,7 @@ export function Html_dynamic_70E9CA6A(f) {
         parent.appendChild(anchor);
         if (Base_Recording_active()) {
             Base_Recording_splice(anchor, (anchor_1) => {
-                Html_dynamicAt(value_2(anchor_1.parentNode), anchor_1, f);
+                Html_dynamicAt(value_3(anchor_1.parentNode), anchor_1, f);
             });
         }
         else {
@@ -738,7 +750,7 @@ function Html_dynamicAt(parent, anchor, f) {
         }
         current = undefined;
     };
-    Signal_autorun(() => {
+    Signal_autorunKept(() => {
         clear();
         const patternInput = Signal_root(() => {
             const matchValue = f();
@@ -771,6 +783,16 @@ export function Html_switchWith_33B7F5DC(read, f) {
     const value = Signal_computed(read);
     return Html_dynamic_70E9CA6A(() => {
         const current = value.Value;
+        return Signal_untracked(() => f(current));
+    });
+}
+
+/**
+ * `switch` with tupled arguments.
+ */
+export function Html_switchWith_69E4E667(s, f) {
+    return Html_dynamic_70E9CA6A(() => {
+        const current = s.Value;
         return Signal_untracked(() => f(current));
     });
 }

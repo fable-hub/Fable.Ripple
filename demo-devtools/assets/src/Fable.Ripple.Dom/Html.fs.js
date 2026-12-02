@@ -3,7 +3,7 @@ import { concat } from "../../demo/fable_modules/fable-library-js.5.28.0/String.
 import { ofNullable, value } from "../../demo/fable_modules/fable-library-js.5.28.0/Option.js";
 import { singleton } from "../../demo/fable_modules/fable-library-js.5.28.0/List.js";
 import { Diagnostics_describeDom, Diagnostics_describeScope, Diagnostics_enabled } from "../Fable.Ripple/Internal/Diagnostics.fs.js";
-import { Signal_computed, Signal_onCleanup, Signal_root, Signal_untracked } from "../Fable.Ripple/Api.fs.js";
+import { Signal_onCleanup, Signal_root, Signal_untracked } from "../Fable.Ripple/Api.fs.js";
 import { Binding_autorunOn } from "./DomDescription.fs.js";
 import { Base_Recording_active, Base_Recording_splice, Base_Recording_text, Base_applyItems, Base_createElement, Base_emptyMarker, Base_toElement, Base_trackNode, EmptyMarker } from "./Base.fs.js";
 import { keyedEach } from "./Dom.fs.js";
@@ -259,13 +259,11 @@ function Html_dynamicAt(parent, anchor, f) {
 	Signal_onCleanup(clear);
 }
 /**
-* `switch` over a value computed by `read`, for a shape that depends on more
-* than one signal without naming a derived signal for it.
+* `switch` with tupled arguments.
 */
-function Html_switchWith_33B7F5DC(read, f) {
-	const value = Signal_computed(read);
+function Html_switchWith_69E4E667(s, f) {
 	return Html_dynamic_70E9CA6A(() => {
-		const current = value.Value;
+		const current = s.Value;
 		return Signal_untracked(() => f(current));
 	});
 }
@@ -324,6 +322,6 @@ function Html_mount(id, view) {
 	} };
 }
 //#endregion
-export { Html_a_Z714D7FBE, Html_article_Z714D7FBE, Html_button_Z714D7FBE, Html_code_Z721C83C5, Html_dialog_Z714D7FBE, Html_div_Z714D7FBE, Html_dynamic_70E9CA6A, Html_each_Z415C6E8C, Html_each_Z7426A257, Html_elem, Html_fieldset_Z714D7FBE, Html_figure_Z714D7FBE, Html_form_Z714D7FBE, Html_fragment_Z714D7FBE, Html_get_none, Html_h2_Z714D7FBE, Html_h3_Z721C83C5, Html_header_Z721C83C5, Html_input_Z714D7FBE, Html_label_Z714D7FBE, Html_legend_Z714D7FBE, Html_li_Z714D7FBE, Html_li_Z721C83C5, Html_mount, Html_node_Z784CC560, Html_option_Z714D7FBE, Html_option_Z721C83C5, Html_output_Z714D7FBE, Html_p_Z714D7FBE, Html_p_Z721C83C5, Html_pre_Z714D7FBE, Html_progress_Z714D7FBE, Html_select_Z714D7FBE, Html_show_371C7A00, Html_show_Z1F1C6A69, Html_show_Z593B4D6, Html_show_Z72407DE3, Html_small_Z714D7FBE, Html_small_Z721C83C5, Html_span_Z714D7FBE, Html_span_Z721C83C5, Html_switchWith_33B7F5DC, Html_table_Z714D7FBE, Html_tbody_Z714D7FBE, Html_td_Z714D7FBE, Html_text_4C2DD76B, Html_text_5106B011, Html_text_Z108492D4, Html_text_Z721C83C5, Html_text_Z724FA04A, Html_textarea_Z714D7FBE, Html_th_Z714D7FBE, Html_th_Z721C83C5, Html_thead_Z714D7FBE, Html_tr_Z714D7FBE, Html_ul_Z714D7FBE };
+export { Html_a_Z714D7FBE, Html_article_Z714D7FBE, Html_button_Z714D7FBE, Html_code_Z721C83C5, Html_dialog_Z714D7FBE, Html_div_Z714D7FBE, Html_dynamic_70E9CA6A, Html_each_Z415C6E8C, Html_each_Z7426A257, Html_elem, Html_fieldset_Z714D7FBE, Html_figure_Z714D7FBE, Html_form_Z714D7FBE, Html_fragment_Z714D7FBE, Html_get_none, Html_h2_Z714D7FBE, Html_h3_Z721C83C5, Html_header_Z721C83C5, Html_input_Z714D7FBE, Html_label_Z714D7FBE, Html_legend_Z714D7FBE, Html_li_Z714D7FBE, Html_li_Z721C83C5, Html_mount, Html_node_Z784CC560, Html_option_Z714D7FBE, Html_option_Z721C83C5, Html_output_Z714D7FBE, Html_p_Z714D7FBE, Html_p_Z721C83C5, Html_pre_Z714D7FBE, Html_progress_Z714D7FBE, Html_select_Z714D7FBE, Html_show_371C7A00, Html_show_Z1F1C6A69, Html_show_Z593B4D6, Html_show_Z72407DE3, Html_small_Z714D7FBE, Html_small_Z721C83C5, Html_span_Z714D7FBE, Html_span_Z721C83C5, Html_switchWith_69E4E667, Html_table_Z714D7FBE, Html_tbody_Z714D7FBE, Html_td_Z714D7FBE, Html_text_4C2DD76B, Html_text_5106B011, Html_text_Z108492D4, Html_text_Z721C83C5, Html_text_Z724FA04A, Html_textarea_Z714D7FBE, Html_th_Z714D7FBE, Html_th_Z721C83C5, Html_thead_Z714D7FBE, Html_tr_Z714D7FBE, Html_ul_Z714D7FBE };
 
 //# sourceMappingURL=Html.fs.js.map

@@ -29,6 +29,14 @@ export function Var_create(initial) {
 }
 
 /**
+ * Create a writable source compared by reference: a write is a no-op
+ * only when it is the same object.
+ */
+export function Var_createRef(initial) {
+    return Var_createWith((a, b) => (a === b), initial);
+}
+
+/**
  * Readers of a `Signal.selector`, as flat `reader, key, run` triples.
  */
 export class Selector$1 {
@@ -222,17 +230,25 @@ export function Signal_bind(f, a) {
     return Signal_computed(() => f(a.Value).Value);
 }
 
+export function Signal_autorunKept(fn) {
+    const eff = Effect_$ctor_3A5B6456(fn);
+    updateIfNecessary(eff);
+    if (((sourceCount(eff) > 0) ? true : ((ReactiveNode__get_Flags(eff) & 128) !== 0)) ? true : ((ReactiveNode__get_Flags(eff) & 256) !== 0)) {
+        ScopeModule_register(eff);
+        return true;
+    }
+    else {
+        return false;
+    }
+}
+
 /**
  * Run `fn` now and re-run it whenever a signal it reads changes. The effect
  * lives as long as the enclosing scope; there is no handle to dispose it earlier.
  * A body that reads no signal on its first run is not kept.
  */
 export function Signal_autorun(fn) {
-    const eff = Effect_$ctor_3A5B6456(fn);
-    updateIfNecessary(eff);
-    if (((sourceCount(eff) > 0) ? true : ((ReactiveNode__get_Flags(eff) & 128) !== 0)) ? true : ((ReactiveNode__get_Flags(eff) & 256) !== 0)) {
-        ScopeModule_register(eff);
-    }
+    Signal_autorunKept(fn);
 }
 
 /**

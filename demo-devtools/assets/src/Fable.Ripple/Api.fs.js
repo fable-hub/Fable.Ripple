@@ -70,12 +70,7 @@ function Signal_map2(f, a, b) {
 function Signal_map3(f, a, b, c) {
 	return Signal_computed(() => f(a.Value, b.Value, c.Value));
 }
-/**
-* Run `fn` now and re-run it whenever a signal it reads changes. The effect
-* lives as long as the enclosing scope; there is no handle to dispose it earlier.
-* A body that reads no signal on its first run is not kept.
-*/
-function Signal_autorun(fn) {
+function Signal_autorunKept(fn) {
 	const patternInput = Diagnostics_takeBinding();
 	const target = patternInput[1];
 	const binding = patternInput[0];
@@ -85,8 +80,21 @@ function Signal_autorun(fn) {
 		if (!(binding == null)) Diagnostics_attachBinding(eff, binding, target);
 	}
 	updateIfNecessary(eff);
-	if ((sourceCount(eff) > 0 ? true : (ReactiveNode__get_Flags(eff) & 128) !== 0) ? true : (ReactiveNode__get_Flags(eff) & 256) !== 0) ScopeModule_register(eff);
-	else if (Diagnostics_enabled()) Diagnostics_discard(eff);
+	if ((sourceCount(eff) > 0 ? true : (ReactiveNode__get_Flags(eff) & 128) !== 0) ? true : (ReactiveNode__get_Flags(eff) & 256) !== 0) {
+		ScopeModule_register(eff);
+		return true;
+	} else {
+		if (Diagnostics_enabled()) Diagnostics_discard(eff);
+		return false;
+	}
+}
+/**
+* Run `fn` now and re-run it whenever a signal it reads changes. The effect
+* lives as long as the enclosing scope; there is no handle to dispose it earlier.
+* A body that reads no signal on its first run is not kept.
+*/
+function Signal_autorun(fn) {
+	if (!Signal_autorunKept(fn)) console.warn("Signal.autorun: the body read no signal on its first run, so it will not run again. Read the signals before any early return.");
 }
 /**
 * Run `fn` now and re-run it whenever a signal it reads changes.
@@ -157,6 +165,6 @@ function Signal_observerCount(s) {
 	return observerCount(s) | 0;
 }
 //#endregion
-export { Signal_autorun, Signal_batch, Signal_computed, Signal_computedWith, Signal_constant, Signal_context, Signal_effect, Signal_map, Signal_map2, Signal_map3, Signal_observerCount, Signal_onCleanup, Signal_root, Signal_subscribe, Signal_untracked, Signal_withContext, Var_create, Var_createWith };
+export { Signal_autorun, Signal_autorunKept, Signal_batch, Signal_computed, Signal_computedWith, Signal_constant, Signal_context, Signal_effect, Signal_map, Signal_map2, Signal_map3, Signal_observerCount, Signal_onCleanup, Signal_root, Signal_subscribe, Signal_untracked, Signal_withContext, Var_create, Var_createWith };
 
 //# sourceMappingURL=Api.fs.js.map

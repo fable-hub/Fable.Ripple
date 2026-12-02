@@ -33,6 +33,31 @@ count.Value &lt;- 1 // count = 1'><div class="nacara-code__body"><pre><code><spa
 </span><span class="nacara-code__line"><span class="tok-type">Signal</span><span class="tok-punctuation">.</span><span class="tok-property">autorun</span> <span class="tok-punctuation">(</span><span class="tok-keyword">fun</span> <span class="tok-punctuation">()</span> <span class="tok-keyword">-></span> <span class="tok-function">printfn</span> <span class="tok-string">"count = %d"</span> count<span class="tok-punctuation">.</span><span class="tok-property">Value</span><span class="tok-punctuation">)</span>
 </span><span class="nacara-code__line">
 </span><span class="nacara-code__line">count<span class="tok-punctuation">.</span><span class="tok-property">Value</span> <span class="tok-operator">&lt;-</span> <span class="tok-constant">1</span> <span class="tok-comment">// count = 1</span>
+</span></code></pre><button class="nacara-code__copy" type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><p>When the body reads no signal on its first run, <code><span class="tok-type">Signal</span><span class="tok-punctuation">.</span><span class="tok-property">autorun</span></code> drops it, and the body does not run again. A Debug build writes a warning to the console. Read the signals before any early return:</p><figure class="nacara-code" data-language="fsharp" data-frame="code" data-source="// Dropped: on the first run, the body returns before it reads `code`
+Signal.autorun (fun () -&gt;
+    if loaded then
+        save code.Value
+)
+
+// Kept
+Signal.autorun (fun () -&gt;
+    let text = code.Value
+
+    if loaded then
+        save text
+)"><div class="nacara-code__body"><pre><code><span class="nacara-code__line"><span class="tok-comment">// Dropped: on the first run, the body returns before it reads `code`</span>
+</span><span class="nacara-code__line"><span class="tok-type">Signal</span><span class="tok-punctuation">.</span><span class="tok-property">autorun</span> <span class="tok-punctuation">(</span><span class="tok-keyword">fun</span> <span class="tok-punctuation">()</span> <span class="tok-keyword">-></span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">if</span> loaded <span class="tok-keyword">then</span>
+</span><span class="nacara-code__line">        <span class="tok-function">save</span> code<span class="tok-punctuation">.</span><span class="tok-property">Value</span>
+</span><span class="nacara-code__line"><span class="tok-punctuation">)</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-comment">// Kept</span>
+</span><span class="nacara-code__line"><span class="tok-type">Signal</span><span class="tok-punctuation">.</span><span class="tok-property">autorun</span> <span class="tok-punctuation">(</span><span class="tok-keyword">fun</span> <span class="tok-punctuation">()</span> <span class="tok-keyword">-></span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">let</span> <span class="tok-function">text</span> <span class="tok-operator">=</span> code<span class="tok-punctuation">.</span><span class="tok-property">Value</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line">    <span class="tok-keyword">if</span> loaded <span class="tok-keyword">then</span>
+</span><span class="nacara-code__line">        <span class="tok-function">save</span> text
+</span><span class="nacara-code__line"><span class="tok-punctuation">)</span>
 </span></code></pre><button class="nacara-code__copy" type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><h2 id="subscribe">Subscribe<a class="nacara-heading-anchor" href="#subscribe" aria-label="Link to this section" data-pagefind-ignore></a></h2><p><code><span class="tok-type">Signal</span><span class="tok-punctuation">.</span><span class="tok-property">subscribe</span></code> is the same, with the current value passed to the handler:</p><figure class="nacara-code" data-language="fsharp" data-frame="code" data-meta="live" data-source='open Fable.Ripple
 
 let count = Var.create 0

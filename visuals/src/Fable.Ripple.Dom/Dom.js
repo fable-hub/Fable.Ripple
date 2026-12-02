@@ -1,5 +1,5 @@
 
-import { Signal_onCleanup, Signal_effect, Signal_root, Signal_autorun } from "../Fable.Ripple/Api.js";
+import { Signal_onCleanup, Signal_effect, Signal_root, Signal_autorunKept } from "../Fable.Ripple/Api.js";
 import { Record } from "../../fable_modules/fable-library-js.5.28.0/Types.js";
 import { record_type, int32_type, class_type } from "../../fable_modules/fable-library-js.5.28.0/Reflection.js";
 import { fill, setItem, item as item_1 } from "../../fable_modules/fable-library-js.5.28.0/Array.js";
@@ -25,7 +25,7 @@ export function text(parent, s) {
 export function bindText(parent, f) {
     const t = document.createTextNode("");
     parent.appendChild(t);
-    Signal_autorun(() => {
+    Signal_autorunKept(() => {
         t.nodeValue = f();
     });
 }
@@ -34,7 +34,7 @@ export function bindText(parent, f) {
  * Reactive attribute.
  */
 export function bindAttr(e, name, f) {
-    Signal_autorun(() => {
+    Signal_autorunKept(() => {
         e.setAttribute(name, f());
     });
 }

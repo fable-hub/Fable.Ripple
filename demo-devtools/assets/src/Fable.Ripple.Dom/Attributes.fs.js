@@ -3,6 +3,7 @@ import { join } from "../../demo/fable_modules/fable-library-js.5.28.0/String.js
 import { map } from "../../demo/fable_modules/fable-library-js.5.28.0/List.js";
 import { Diagnostics_captureSiteAlways, Diagnostics_originNext } from "../Fable.Ripple/Internal/Diagnostics.fs.js";
 import { Var$1__get_Value, Var$1__set_Value_2B595 } from "../Fable.Ripple/Types.fs.js";
+import "../Fable.Ripple/Api.fs.js";
 import { Binding_autorunOn } from "./DomDescription.fs.js";
 import { Base_ClassList_add, Base_ClassList_bind, Base_ClassList_bindToggle, Base_ClassList_toggle, Base_Recording_active, Base_Recording_dynamic, Base_attribute, Base_bindAttribute, Base_bindProperty, Base_booleanAttribute, Base_listenWriting, Base_property } from "./Base.fs.js";
 //#region ../src/Fable.Ripple.Dom/Attributes.fs.js
@@ -182,7 +183,7 @@ function attr_aria_Z384F8060(name, v) {
 }
 /**
 * Arbitrary attribute (static or reactive), for anything without a named
-* member above - `aria-*` state, `data-*`, or a bleeding-edge attribute.
+* member above - `data-*` or a bleeding-edge attribute.
 */
 function attr_custom_Z384F8060(name, v) {
 	return Base_attribute(name, v);

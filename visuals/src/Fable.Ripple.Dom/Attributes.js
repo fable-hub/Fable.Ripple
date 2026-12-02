@@ -1,11 +1,11 @@
 
 import { class_type } from "../../fable_modules/fable-library-js.5.28.0/Reflection.js";
-import { Base_Recording_dynamic, Base_Recording_active, Base_bindNumberAttributeSignal, Base_bindNumberAttribute, Base_bindAttributeSignal, Base_bindPropertySignal, Base_booleanAttribute, Base_listen, Base_bindProperty, Base_property, Base_bindStylePropertySignal, Base_bindStyleProperty, Base_styleProperty, Base_ClassList_bindToggle, Base_ClassList_toggle, Base_ClassList_bindAll, Base_ClassList_addAll, Base_ClassList_bind, Base_ClassList_add, Base_bindAttribute, Base_attribute } from "./Base.js";
+import { Base_Recording_dynamic, Base_Recording_active, Base_bindNumberAttributeSignal, Base_bindNumberAttribute, Base_bindPropertySignal, Base_ariaBool, Base_bindAttributeSignal, Base_booleanAttribute, Base_listen, Base_bindProperty, Base_property, Base_bindStylePropertySignal, Base_bindStyleProperty, Base_styleProperty, Base_ClassList_bindToggle, Base_ClassList_toggle, Base_ClassList_bindAll, Base_ClassList_addAll, Base_ClassList_bind, Base_ClassList_add, Base_bindAttribute, Base_attribute } from "./Base.js";
 import { float64ToString, join } from "../../fable_modules/fable-library-js.5.28.0/String.js";
 import { map } from "../../fable_modules/fable-library-js.5.28.0/List.js";
-import { Signal_autorun } from "../Fable.Ripple/Api.js";
+import { Signal_root, Signal_onCleanup, Signal_autorunKept } from "../Fable.Ripple/Api.js";
 import { Var$1__set_Value_2B595, Var$1__get_Value } from "../Fable.Ripple/Types.js";
-import { int32ToString } from "../../fable_modules/fable-library-js.5.28.0/Util.js";
+import { disposeSafe, defaultOf, int32ToString } from "../../fable_modules/fable-library-js.5.28.0/Util.js";
 
 /**
  * HTML attributes and properties. Value-bearing attributes take a plain literal;
@@ -265,7 +265,7 @@ export function attr_isOpen_Z31F02BA3(s) {
 export function attr_bindValue_Z5BF31D29(c) {
     return (e) => {
         const inp = e;
-        Signal_autorun(() => {
+        Signal_autorunKept(() => {
             inp.value = Var$1__get_Value(c);
         });
         Base_listen(e, "input", (_arg) => {
@@ -280,7 +280,7 @@ export function attr_bindValue_Z5BF31D29(c) {
 export function attr_bindChecked_5AB39E06(c) {
     return (e) => {
         const inp = e;
-        Signal_autorun(() => {
+        Signal_autorunKept(() => {
             inp.checked = Var$1__get_Value(c);
         });
         Base_listen(e, "change", (_arg) => {
@@ -721,6 +721,26 @@ export function attr_aria_Z384F8060(name, v) {
     return Base_attribute("aria-" + name, v);
 }
 
+export function attr_aria_Z5AD79149(name, s) {
+    return Base_bindAttributeSignal("aria-" + name, s);
+}
+
+export function attr_aria_1B55B38A(name, f) {
+    return Base_bindAttribute("aria-" + name, f);
+}
+
+export function attr_aria_Z55EFCE8F(name, v) {
+    return Base_attribute("aria-" + name, Base_ariaBool(v));
+}
+
+export function attr_aria_Z7BA3283A(name, s) {
+    return Base_bindAttribute("aria-" + name, () => Base_ariaBool(s.Value));
+}
+
+export function attr_aria_69695ADB(name, f) {
+    return Base_bindAttribute("aria-" + name, () => Base_ariaBool(f()));
+}
+
 export function attr_innerHTML_Z721C83C5(html) {
     return Base_property("innerHTML", html);
 }
@@ -735,7 +755,7 @@ export function attr_innerHTML_Z108492D4(s) {
 
 /**
  * Arbitrary attribute (static or reactive), for anything without a named
- * member above - `aria-*` state, `data-*`, or a bleeding-edge attribute.
+ * member above - `data-*` or a bleeding-edge attribute.
  */
 export function attr_custom_Z384F8060(name, v) {
     return Base_attribute(name, v);
@@ -784,6 +804,36 @@ export function attr_ref_7CBEC989(f) {
         }
         else {
             f(e);
+        }
+    };
+}
+
+/**
+ * Run `f` once the element is in the document: focus it, measure it, or mount a
+ * widget that needs a connected element. Effects and `Signal.onCleanup`
+ * registered in `f` tear down with the element.
+ */
+export function attr_onMount_7CBEC989(f) {
+    return (e) => {
+        if (Base_Recording_active()) {
+            Base_Recording_dynamic(true);
+        }
+        else {
+            let removed = false;
+            let mounted = defaultOf();
+            Signal_onCleanup(() => {
+                removed = true;
+                if (!(mounted == null)) {
+                    disposeSafe(mounted);
+                }
+            });
+            queueMicrotask(() => {
+                if (!removed) {
+                    mounted = Signal_root(() => {
+                        f(e);
+                    })[1];
+                }
+            });
         }
     };
 }

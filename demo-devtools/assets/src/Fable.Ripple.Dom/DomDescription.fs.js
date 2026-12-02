@@ -4,7 +4,7 @@ import { isNullOrEmpty, join, split, substring } from "../../demo/fable_modules/
 import { defaultArg } from "../../demo/fable_modules/fable-library-js.5.28.0/Option.js";
 import { choose, map, truncate } from "../../demo/fable_modules/fable-library-js.5.28.0/Array.js";
 import { Diagnostics_bindNext, Diagnostics_describeBindingTarget, Diagnostics_describeDom, Diagnostics_describeWrite, Diagnostics_enabled, Diagnostics_isDomNode, Diagnostics_quoted, Diagnostics_tagOf } from "../Fable.Ripple/Internal/Diagnostics.fs.js";
-import { Signal_autorun } from "../Fable.Ripple/Api.fs.js";
+import { Signal_autorunKept } from "../Fable.Ripple/Api.fs.js";
 //#region ../src/Fable.Ripple.Dom/DomDescription.fs.js
 function DomDescription_isNode(value) {
 	return value instanceof Node;
@@ -138,7 +138,7 @@ Diagnostics_tagOf(DomDescription_tagOf);
 Diagnostics_describeWrite(DomDescription_describeWrite);
 function Binding_autorunOn(kind, name, target, fn) {
 	if (Diagnostics_enabled()) Diagnostics_bindNext(isNullOrEmpty(name) ? kind : kind + ":" + name, target);
-	Signal_autorun(fn);
+	Signal_autorunKept(fn);
 }
 //#endregion
 export { Binding_autorunOn, DomDescription_describe, DomDescription_describeTarget };
