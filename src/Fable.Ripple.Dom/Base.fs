@@ -199,6 +199,9 @@ module Base =
         applyItems element items
         Child(element :> Node)
 
+    [<Fable.Core.Emit("queueMicrotask($0)")>]
+    let internal microtask (fn: unit -> unit) : unit = jsNative
+
     // Hot reload swaps the element a component rendered, so a list row, a dynamic
     // branch or a mount holding that element to remove later has to be told.
 
