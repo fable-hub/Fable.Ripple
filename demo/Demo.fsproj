@@ -80,6 +80,7 @@
   <ItemGroup>
     <PackageReference Include="Fable.Promise" />
     <ProjectReference Include="../src/Fable.Ripple.Dom/Fable.Ripple.Dom.fsproj" />
+    <ProjectReference Include="../src/Fable.Ripple.Devtools/Fable.Ripple.Devtools.fsproj" />
     <ProjectReference Include="../src/Fable.Ripple.Form.Plain/Fable.Ripple.Form.Plain.fsproj" />
     <ProjectReference Include="../src/Fable.UrlParser/Fable.UrlParser.fsproj" />
   </ItemGroup>

@@ -74,6 +74,17 @@ type internal Scope() =
 
         let mutable cursor = this.First
 
+#if DEBUG
+        if Diagnostics.enabled then
+            Diagnostics.scopeDisposed this
+
+            while cursor.IsSome do
+                Diagnostics.nodeDisposed cursor.Value
+                cursor <- cursor.Value.NextOwned
+
+            cursor <- this.First
+#endif
+
         while cursor.IsSome do
             let node = cursor.Value
             node.Disposed <- true
@@ -213,8 +224,23 @@ module internal Scope =
         currentScope <- s
         rootOwner <- r
 
+#if DEBUG
+        let tracked = Diagnostics.enabled
+
+        let previousInfo =
+            if tracked then
+                Diagnostics.scopeOpened s
+            else
+                null
+#endif
+
         try
             fn (), (s :> System.IDisposable)
         finally
             currentScope <- prevScope
             rootOwner <- prevOwner
+
+#if DEBUG
+            if tracked then
+                Diagnostics.scopeClosed previousInfo
+#endif

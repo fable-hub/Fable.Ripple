@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <FablePackageType>library</FablePackageType>
+    <PackageTags>fable-javascript</PackageTags>
+    <Description>In-page devtools for Fable.Ripple: the updates, the dependency graph, the owners, and why each node ran.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Layout.fs" />
+    <Compile Include="Page.fs" />
+    <Compile Include="Viewport.fs" />
+    <Compile Include="Panel.fs" />
+    <Compile Include="Devtools.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="sourceMap.js" Pack="true" PackagePath="fable/sourceMap.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Fable.Package.SDK">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="EasyBuild.PackageReleaseNotes.Tasks">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Fable.Core" />
+    <PackageReference Include="Glutinum.Web" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Fable.Ripple.Dom/Fable.Ripple.Dom.fsproj" />
+  </ItemGroup>
+
+</Project>

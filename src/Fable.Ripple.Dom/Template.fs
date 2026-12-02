@@ -4,6 +4,7 @@ open Glutinum.Web
 open Fable.Core
 open Fable.Core.JsInterop
 open Fable.Ripple
+open Fable.Ripple.Internal
 open Base
 
 /// The row handed to an `Html.template` render function: `Value` is the row being
@@ -136,13 +137,17 @@ module internal Template =
             let read: unit -> string = unbox binding.Fn
             let mutable prev: string = null
 
-            Signal.autorun (fun () ->
-                let v = read ()
+            Binding.autorunOn
+                "text"
+                ""
+                node
+                (fun () ->
+                    let v = read ()
 
-                if not (obj.ReferenceEquals(v, prev)) then
-                    prev <- v
-                    node.nodeValue <- Some v
-            )
+                    if not (obj.ReferenceEquals(v, prev)) then
+                        prev <- v
+                        node.nodeValue <- Some v
+                )
         | RecordedKind.On -> listen node binding.Name (unbox binding.Fn)
         | RecordedKind.Apply ->
             let run: Element -> unit = unbox binding.Fn

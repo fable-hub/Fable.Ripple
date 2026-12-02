@@ -244,6 +244,11 @@ module internal Graph =
 
     /// Unlink a node from the graph entirely (used to dispose subscriptions).
     let dispose (node: ReactiveNode) =
+#if DEBUG
+        if Diagnostics.enabled then
+            Diagnostics.nodeDisposed node
+#endif
+
         Owner.disposeOwned node
         iterSourcesFrom node 0 (fun s -> removeObserver s node)
         node.FirstSource <- ValueNone

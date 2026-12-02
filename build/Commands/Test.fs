@@ -15,7 +15,9 @@ open Microsoft.FSharp.Reflection
 type Project =
     | Fable_UrlParser
     | Fable_Ripple
+    | Fable_Ripple_Debug
     | Fable_Ripple_Dom
+    | Fable_Ripple_Dom_Debug
     | Fable_Ripple_Dom_Hmr
     | Fable_Ripple_Form
     | AllProject
@@ -30,7 +32,9 @@ type Project =
         | "all" -> AllProject
         | "url-parser" -> Fable_UrlParser
         | "ripple" -> Fable_Ripple
+        | "ripple-debug" -> Fable_Ripple_Debug
         | "ripple-dom" -> Fable_Ripple_Dom
+        | "ripple-dom-debug" -> Fable_Ripple_Dom_Debug
         | "ripple-dom-hmr" -> Fable_Ripple_Dom_Hmr
         | "ripple-form" -> Fable_Ripple_Form
         | _ -> failwith $"Unknown project value: '%s{value}'"
@@ -40,7 +44,9 @@ type Project =
         | AllProject -> "all"
         | Fable_UrlParser -> "url-parser"
         | Fable_Ripple -> "ripple"
+        | Fable_Ripple_Debug -> "ripple-debug"
         | Fable_Ripple_Dom -> "ripple-dom"
+        | Fable_Ripple_Dom_Debug -> "ripple-dom-debug"
         | Fable_Ripple_Dom_Hmr -> "ripple-dom-hmr"
         | Fable_Ripple_Form -> "ripple-form"
 
@@ -49,8 +55,10 @@ type Project =
         | AllProject ->
             failwith "All is not real project, it should be captured in the chain before"
         | Fable_UrlParser -> Workspace.tests.``Fable.UrlParser``.``.``
-        | Fable_Ripple -> Workspace.tests.``Fable.Ripple``.``.``
-        | Fable_Ripple_Dom -> Workspace.tests.``Fable.Ripple.Dom``.``.``
+        | Fable_Ripple
+        | Fable_Ripple_Debug -> Workspace.tests.``Fable.Ripple``.``.``
+        | Fable_Ripple_Dom
+        | Fable_Ripple_Dom_Debug -> Workspace.tests.``Fable.Ripple.Dom``.``.``
         | Fable_Ripple_Dom_Hmr -> Workspace.tests.``Fable.Ripple.Dom.Hmr``.``.``
         | Fable_Ripple_Form -> Workspace.tests.``Fable.Ripple.Form``.``.``
 
@@ -63,6 +71,8 @@ type TestSettings() =
 Accepted values:
 - url-parser
 - ripple
+- ripple-debug
+- ripple-dom-debug
 - ripple-dom
 - ripple-dom-hmr
 - ripple-form
@@ -162,7 +172,12 @@ let private testProject (project: Project) (isWatch: bool) : bool =
             Fable.build (
                 workingDirectory = project.Dir,
                 runScript = true,
-                exclude = [ "Fable.Ripple.Plugin" ]
+                exclude = [ "Fable.Ripple.Plugin" ],
+                configuration =
+                    (if project = Fable_Ripple_Debug || project = Fable_Ripple_Dom_Debug then
+                         "Debug"
+                     else
+                         "Release")
             )
 
             true

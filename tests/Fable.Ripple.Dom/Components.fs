@@ -158,5 +158,5 @@ register ("RowsList", rowsList)
 register ("Counter", counter)
 register ("Checkbox", checkbox)
 
-for name, view in Rendering.all @ ControlFlow.all @ Lists.all @ Bindings.all do
+for name, view in Rendering.all @ ControlFlow.all @ Lists.all @ Bindings.all @ Debug.all do
     register (name, view)

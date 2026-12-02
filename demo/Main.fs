@@ -15,6 +15,8 @@ open Demo.Catalogue
 // Everything below is derived from `Catalogue.catalogue`. Adding an example
 // means adding one record there and one file - nothing in this file changes.
 
+Fable.Ripple.Devtools.Devtools.install ()
+
 let private defaultRoute = Route.Home
 
 /// The route the SHELL reacts to: the raw one with per-example payloads stripped.

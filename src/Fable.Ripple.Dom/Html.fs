@@ -4,6 +4,7 @@ open System
 open Glutinum.Web
 open type Glutinum.Web.Exports
 open Fable.Ripple
+open Fable.Ripple.Internal
 open Base
 
 /// HTML elements, text, keyed lists, conditionals, fragments and mounting. Each
@@ -30,13 +31,17 @@ type Html =
         else
             let mutable prev: string = null
 
-            Signal.autorun (fun () ->
-                let v = f ()
+            Binding.autorunOn
+                "text"
+                ""
+                t
+                (fun () ->
+                    let v = f ()
 
-                if not (obj.ReferenceEquals(v, prev)) then
-                    prev <- v
-                    t.nodeValue <- Some v
-            )
+                    if not (obj.ReferenceEquals(v, prev)) then
+                        prev <- v
+                        t.nodeValue <- Some v
+                )
 
         Child(t :> Node)
 
@@ -382,26 +387,30 @@ type Html =
                 let mutable list: IDisposable = null
                 let mutable dependencies: ResizeArray<Signal<obj>> = null
 
-                Signal.autorun (fun () ->
-                    if not (isNull list) then
-                        list.Dispose()
+                Binding.autorunOn
+                    "template"
+                    ""
+                    anchor
+                    (fun () ->
+                        if not (isNull list) then
+                            list.Dispose()
 
-                    Signal.untracked (fun () ->
-                        let realise, deps = Template.compile render
-                        dependencies <- deps
+                        Signal.untracked (fun () ->
+                            let realise, deps = Template.compile render
+                            dependencies <- deps
 
-                        list <-
-                            Dom.keyedEach
-                                anchor.parentNode.Value
-                                (Some anchor)
-                                getItems
-                                keyOf
-                                realise
+                            list <-
+                                Dom.keyedEach
+                                    anchor.parentNode.Value
+                                    (Some anchor)
+                                    getItems
+                                    keyOf
+                                    realise
+                        )
+
+                        for i in 0 .. dependencies.Count - 1 do
+                            dependencies.[i].Value |> ignore
                     )
-
-                    for i in 0 .. dependencies.Count - 1 do
-                        dependencies.[i].Value |> ignore
-                )
 #else
                 let realise, _ = Template.compile render
 
@@ -453,31 +462,44 @@ type Html =
 
              current <- None
 
-         Signal.autorun (fun () ->
-             clear ()
-
-             let node, dispose =
-                 Signal.root (fun () ->
-                     match f () with
-                     | Apply _ -> failwith "Html.dynamic expects an element or Html.none"
-                     | Child node -> Some node
-                     | Empty _ -> None
-                 )
-
-             node
-             |> Option.iter (fun n -> parent.insertBefore (n, Option.ofObj anchor) |> ignore)
-
-             current <- Some(node, dispose)
+         Binding.autorunOn
+             "dynamic"
+             ""
+             anchor
+             (fun () ->
+                 clear ()
 
 #if DEBUG
-             node
-             |> Option.iter (fun n ->
-                 Base.trackNode
-                     n
-                     (fun fresh -> current <- current |> Option.map (fun (_, d) -> Some fresh, d))
-             )
+                 if Diagnostics.enabled then
+                     Diagnostics.describeScope
+                         "dynamic"
+                         (box ("in " + Diagnostics.describeDom (box parent)))
 #endif
-         )
+
+                 let node, dispose =
+                     Signal.root (fun () ->
+                         match f () with
+                         | Apply _ -> failwith "Html.dynamic expects an element or Html.none"
+                         | Child node -> Some node
+                         | Empty _ -> None
+                     )
+
+                 node
+                 |> Option.iter (fun n -> parent.insertBefore (n, Option.ofObj anchor) |> ignore)
+
+                 current <- Some(node, dispose)
+
+#if DEBUG
+                 node
+                 |> Option.iter (fun n ->
+                     Base.trackNode
+                         n
+                         (fun fresh ->
+                             current <- current |> Option.map (fun (_, d) -> Some fresh, d)
+                         )
+                 )
+#endif
+             )
 
          Signal.onCleanup clear)
 
@@ -552,6 +574,11 @@ type Html =
             match document.getElementById id with
             | Some container -> container
             | None -> failwith $"Html.mount: no element with id '%s{id}'"
+
+#if DEBUG
+        if Diagnostics.enabled then
+            Diagnostics.describeScope "mount" (box ("#" + id))
+#endif
 
         let built, scope = Signal.root (fun () -> toElement (view ()))
         let mutable node = built :> Node

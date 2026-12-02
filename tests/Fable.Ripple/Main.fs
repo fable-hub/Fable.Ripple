@@ -7,12 +7,16 @@ open type Scriptorium.Quill.Test
 let main _ =
 
     let tests =
-        testList (
+        // Debug.tests switch the global Diagnostics on, which slows the timed tests of the other suites.
+        testSequenced (
             "Fable.Ripple",
             [
                 KeyMap.tests
                 Signal.tests
                 Ownership.tests
+#if DEBUG
+                Debug.tests
+#endif
             ]
         )
 

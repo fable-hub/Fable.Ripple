@@ -89,6 +89,14 @@ module internal Tracking =
         node.State <- NodeState.Clean
 
     and private recompute (node: ReactiveNode) =
+#if DEBUG
+        let frame =
+            if Diagnostics.enabled then
+                Diagnostics.beginEval node
+            else
+                null
+#endif
+
         let prevCurrent = current
         let prevGets = currentGets
         let prevIndex = currentGetsIndex
@@ -140,11 +148,21 @@ module internal Tracking =
             currentGetsIndex <- prevIndex
             Context.current <- prevContext
 
+#if DEBUG
+            if not (isNull frame) then
+                Diagnostics.endEval frame completed changed
+#endif
+
         if changed then
             Graph.iterObservers
                 node
                 (fun o ->
                     if int o.State < int NodeState.Dirty then
+#if DEBUG
+                        if Diagnostics.enabled && Diagnostics.recording then
+                            Diagnostics.dirtied o node
+#endif
+
                         o.State <- NodeState.Dirty
                 )
 

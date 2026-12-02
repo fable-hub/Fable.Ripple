@@ -14,8 +14,10 @@ BenchmarkDotNet.Artifacts/
 .DS_Store
 node_modules/
 demo/dist/
+demo/dist-devtools/
 docs/output/
 docs/static/demo/
+docs/static/demo-devtools/
 docs/static/visuals/
 scripts/**/temp/
 

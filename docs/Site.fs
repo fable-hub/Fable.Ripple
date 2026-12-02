@@ -40,14 +40,13 @@ let changelogs =
     ]
 
 // `MenuLink` renders its url as written, with no base url prepended - unlike
-// `Menu.page`, which resolves against a real content page. Every entry here
-// needs the site's own base url spelled out, matching /demo/'s embedded CSS
-// and script tags below.
+// `Menu.page`, which resolves against a real content page. The entries are bare
+// hashes so they stay on /demo/devtools/ as well as /demo/.
 // Nested one level deeper than it looks like it needs to be: the theme renders a
 // `MenuSection` flat at depth 0 and as a collapsible `<details>` below it.
 let private demoMenu =
     [
-        Menu.link "All examples" "/Fable.Ripple/demo/#/examples"
+        Menu.link "All examples" "#/examples"
 
         Menu.section
             "Examples"
@@ -56,9 +55,7 @@ let private demoMenu =
                  Menu.section
                      section.Title
                      (section.Entries
-                      |> List.map (fun e ->
-                          Menu.link e.Title $"/Fable.Ripple/demo/#/{section.Slug}/{e.Slug}"
-                      ))
+                      |> List.map (fun e -> Menu.link e.Title $"#/{section.Slug}/{e.Slug}"))
              ))
     ]
 
@@ -146,7 +143,12 @@ let theme =
                 ]
             // Menu.section "Patterns" [ Menu.page "ripple-dom/async-data.md" ]
             Menu.section "Navigation" [ Menu.page "ripple-dom/routing.md" ]
-            Menu.section "Development" [ Menu.page "ripple-dom/hot-reload.md" ]
+            Menu.section
+                "Development"
+                [
+                    Menu.page "ripple-dom/hot-reload.md"
+                    Menu.page "ripple-dom/devtools.md"
+                ]
             Menu.section "Testing" [ Menu.page "ripple-dom/testing.md" ]
             Menu.section "Under the hood" [ Menu.page "ripple-dom/performance.md" ]
         ]

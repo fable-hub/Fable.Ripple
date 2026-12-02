@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="DomDescription.fs" />
     <Compile Include="Base.fs" />
     <Compile Include="Dom.fs" />
     <Compile Include="Template.fs" />
