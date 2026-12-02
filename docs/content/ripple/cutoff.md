@@ -47,6 +47,7 @@ The comparison is a parameter, on sources and derived values alike:
 
 ```fsharp
 Var.createWith equals initial
+Var.createRef initial
 Signal.computedWith equals f
 Signal.mapWith equals f s
 Signal.map2With equals f a b

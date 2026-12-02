@@ -60,6 +60,21 @@ name.Value <- "grace" // name = grace
 
 `ADA` is equal under this comparison, so it does not reprint - and does not overwrite.
 
+`Var.createRef`{fsharp} compares by reference. Use it for a large immutable value, where a structural compare on every write costs more than it saves:
+
+```fsharp live
+open Fable.Ripple
+
+let log = Var.createRef [ "started" ]
+
+// Runs immediately: entries = 1
+Signal.effect (fun () -> printfn "entries = %d" log.Value.Length) |> ignore
+
+log.Value <- log.Value @ [ "compiled" ] // entries = 2
+```
+
+`Var.createRef`{fsharp} accepts reference types only.
+
 ## The read-only view
 
 `Signal<'T>`{fsharp} is the read-only interface of a `Var<'T>`{fsharp}: a getter and `Peek`{fsharp}, no setter. Every `Var<'T>`{fsharp} is a `Signal<'T>`{fsharp}, so a source is accepted wherever a `Signal<'T>`{fsharp} is expected. Take a `Signal<'T>`{fsharp} in anything that should read but never write:
