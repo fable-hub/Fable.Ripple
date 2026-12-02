@@ -34,6 +34,15 @@ module Var =
     /// </code></example>
     let create (initial: 'T) : Var<'T> = createWith defaultEquals initial
 
+    /// <summary>Create a writable source compared by reference: a write is a no-op
+    /// only when it is the same object.</summary>
+    /// <example><code lang="fsharp">
+    /// let entries = Var.createRef [ "started" ]
+    /// entries.Value &lt;- entries.Value @ [ "compiled" ]
+    /// </code></example>
+    let createRef<'T when 'T: not struct> (initial: 'T) : Var<'T> =
+        createWith (fun a b -> obj.ReferenceEquals(a, b)) initial
+
 /// Readers of a `Signal.selector`, as flat `reader, key, run` triples.
 type internal Selector<'k>(source: Signal<'k>) =
     let entries = ResizeArray<obj>()

@@ -375,6 +375,30 @@ let tests =
             )
 
             test (
+                "createRef notifies for a new equal list and not for the same list",
+                fun _ ->
+                    let entries =
+                        Var.createRef
+                            [
+                                1
+                                2
+                            ]
+
+                    let mutable runs = 0
+
+                    Signal.effect (fun () ->
+                        entries.Value |> ignore
+                        runs <- runs + 1
+                    )
+                    |> ignore
+
+                    entries.Value <- entries.Peek()
+                    assertThat runs (isEqualTo 1)
+                    entries.Value <- [ 1 ] @ [ 2 ]
+                    assertThat runs (isEqualTo 2)
+            )
+
+            test (
                 "Notify re-runs the readers of an unchanged source",
                 fun _ ->
                     let page = Var.create "a"
