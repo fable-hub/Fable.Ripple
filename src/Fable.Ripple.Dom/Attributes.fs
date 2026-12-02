@@ -358,6 +358,20 @@ type attr =
     static member data(name: string, v: string) : DomItem = attribute ("data-" + name) v
     static member aria(name: string, v: string) : DomItem = attribute ("aria-" + name) v
 
+    static member aria(name: string, s: Signal<string>) : DomItem =
+        bindAttributeSignal ("aria-" + name) s
+
+    static member aria(name: string, f: unit -> string) : DomItem = bindAttribute ("aria-" + name) f
+
+    // ARIA states are the strings "true" and "false", not present or absent like HTML boolean attributes.
+    static member aria(name: string, v: bool) : DomItem = attribute ("aria-" + name) (ariaBool v)
+
+    static member aria(name: string, s: Signal<bool>) : DomItem =
+        bindAttribute ("aria-" + name) (fun () -> ariaBool s.Value)
+
+    static member aria(name: string, f: unit -> bool) : DomItem =
+        bindAttribute ("aria-" + name) (fun () -> ariaBool (f ()))
+
     (*
         Inner HTML
     *)
@@ -369,7 +383,7 @@ type attr =
         Generic escape hatches
     *)
     /// Arbitrary attribute (static or reactive), for anything without a named
-    /// member above - `aria-*` state, `data-*`, or a bleeding-edge attribute.
+    /// member above - `data-*` or a bleeding-edge attribute.
     static member custom(name: string, v: string) : DomItem = attribute name v
 
     static member custom(name: string, c: Signal<string>) : DomItem = bindAttributeSignal name c
