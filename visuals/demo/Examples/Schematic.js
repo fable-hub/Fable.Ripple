@@ -1,7 +1,7 @@
 
 import { Record, Union } from "../../fable_modules/fable-library-js.5.28.0/Types.js";
 import { float64_type, record_type, bool_type, option_type, lambda_type, unit_type, string_type, int32_type, union_type } from "../../fable_modules/fable-library-js.5.28.0/Reflection.js";
-import { Repaint__Track, Probe__get_Hits } from "./Widgets.js";
+import { quiet, Repaint__Track, Probe__get_Hits } from "./Widgets.js";
 import { printf, toText, float64ToString, substring } from "../../fable_modules/fable-library-js.5.28.0/String.js";
 import { arrayHash, compareArrays, equalArrays, int32ToString, equals, numberHash, comparePrimitives, disposeSafe, getEnumerator } from "../../fable_modules/fable-library-js.5.28.0/Util.js";
 import { tryPick, tryFindIndex, toArray as toArray_1, filter, average, sortBy, empty, singleton as singleton_1, ofArray, indexed, map, max, min, isEmpty, choose, length } from "../../fable_modules/fable-library-js.5.28.0/List.js";
@@ -488,106 +488,108 @@ function drawEdge(repaint, placed, laneOf, fromKey, toKey) {
  * arrows rather than redrawing the picture.
  */
 export function schematic(repaint, nodes, edges) {
-    const initialEdges = Signal_untracked(edges);
-    const placed = place(nodes, initialEdges);
-    const byKey = ofList(map((p) => [p.Node.Key, p], placed), {
-        Compare: (x_1, y_1) => (comparePrimitives(x_1, y_1) | 0),
-    });
-    const outDegree = ofList(List_countBy((tupledArg_1) => (tupledArg_1[0].Key | 0), initialEdges, {
-        Equals: (x_2, y_2) => (x_2 === y_2),
-        GetHashCode: (x_2) => (numberHash(x_2) | 0),
-    }), {
-        Compare: (x_3, y_3) => (comparePrimitives(x_3, y_3) | 0),
-    });
-    const inDegree = ofList(List_countBy((tupledArg_2) => (tupledArg_2[1].Key | 0), initialEdges, {
-        Equals: (x_4, y_4) => (x_4 === y_4),
-        GetHashCode: (x_4) => (numberHash(x_4) | 0),
-    }), {
-        Compare: (x_5, y_5) => (comparePrimitives(x_5, y_5) | 0),
-    });
-    const groupOf = (fromKey, toKey) => {
-        const fansIn = exists((n) => (n > 1), toArray(tryFind(toKey, inDegree)));
-        const fansOut = exists((n_1) => (n_1 > 1), toArray(tryFind(fromKey, outDegree)));
-        if (fansIn) {
-            return [1, toKey];
-        }
-        else if (fansOut) {
-            return [0, fromKey];
-        }
-        else {
-            return [1, toKey];
-        }
-    };
-    const colOf = (key_1) => {
-        let option_6;
-        return defaultArg((option_6 = tryFind(key_1, byKey), (option_6 != null) ? option_6.Col : undefined), 0) | 0;
-    };
-    const lanesByGap = ofList(map((tupledArg_4) => [tupledArg_4[0], sortBy((g) => [g[0], average(map((tupledArg_6) => {
-        let option_3;
-        return defaultArg((option_3 = tryFind(tupledArg_6[0].Key, byKey), (option_3 != null) ? option_3.Row : undefined), 0);
-    }, filter((tupledArg_5) => equalArrays(groupOf(tupledArg_5[0].Key, tupledArg_5[1].Key), g), initialEdges)), {
-        GetZero: () => 0,
-        Add: (x_9, y_8) => (x_9 + y_8),
-        DivideByInt: (x_8, i) => (x_8 / i),
-    })], map((tuple_1) => tuple_1[1], tupledArg_4[1]), {
-        Compare: (x_10, y_9) => (compareArrays(x_10, y_9) | 0),
-    })], List_groupBy((tuple) => (tuple[0] | 0), List_distinct(map((tupledArg_3) => {
-        const b_2 = tupledArg_3[1];
-        return [colOf(b_2.Key), groupOf(tupledArg_3[0].Key, b_2.Key)];
-    }, initialEdges), {
-        Equals: equalArrays,
-        GetHashCode: (x_6) => (arrayHash(x_6) | 0),
-    }), {
-        Equals: (x_7, y_7) => (x_7 === y_7),
-        GetHashCode: (x_7) => (numberHash(x_7) | 0),
-    })), {
-        Compare: (x_11, y_10) => (comparePrimitives(x_11, y_10) | 0),
-    });
-    const width = ((padX * 2) + (max(map((p_4) => p_4.Col, placed), {
-        Compare: (x_12, y_11) => (comparePrimitives(x_12, y_11) | 0),
-    }) * colW)) + boxW;
-    const height = ((padY * 2) + (max(map((p_5) => p_5.Row, placed), {
-        Compare: (x_13, y_12) => (comparePrimitives(x_13, y_12) | 0),
-    }) * rowH)) + boxH;
-    return Html_figure_Z714D7FBE(ofArray([attr_className_Z721C83C5("sch-figure"), Html_div_Z714D7FBE(ofArray([attr_className_Z721C83C5("sch-frame"), Svg_svg_Z714D7FBE(ofArray([attr_className_Z721C83C5("schematic"), svgAttr_viewBox_Z721C83C5(toText(printf("0 0 %f %f"))(width)(height)), svgAttr_custom_Z384F8060("width", float64ToString(width)), Svg_defs_Z714D7FBE(singleton_1(Svg_elem("marker", ofArray([svgAttr_custom_Z384F8060("id", "sch-arrow"), svgAttr_custom_Z384F8060("viewBox", "0 0 10 10"), svgAttr_custom_Z384F8060("refX", "10"), svgAttr_custom_Z384F8060("refY", "5"), svgAttr_custom_Z384F8060("markerUnits", "userSpaceOnUse"), svgAttr_custom_Z384F8060("markerWidth", "9"), svgAttr_custom_Z384F8060("markerHeight", "9"), svgAttr_custom_Z384F8060("orient", "auto-start-reverse"), Svg_path_Z714D7FBE(singleton_1(svgAttr_custom_Z384F8060("d", "M 0 0 L 10 5 L 0 10 z")))])))), Svg_g_Z714D7FBE(singleton_1(Html_each_Z7426A257(() => toArray_1(map((tupledArg_7) => [tupledArg_7[0].Key, tupledArg_7[1].Key], edges())), (tupledArg_8) => ((int32ToString(tupledArg_8[0]) + "->") + int32ToString(tupledArg_8[1])), (tupledArg_9) => drawEdge(repaint, byKey, (fromKey_1, toKey_1) => {
-        const group = groupOf(fromKey_1, toKey_1);
-        const peers = defaultArg(tryFind(colOf(toKey_1), lanesByGap), singleton_1(group));
-        const matchValue_3 = tryFindIndex((g_1) => equalArrays(g_1, group), peers);
-        let matchResult, i_2;
-        if (matchValue_3 != null) {
-            if (length(peers) > 1) {
-                matchResult = 0;
-                i_2 = matchValue_3;
+    return quiet(() => {
+        const initialEdges = Signal_untracked(edges);
+        const placed = place(nodes, initialEdges);
+        const byKey = ofList(map((p) => [p.Node.Key, p], placed), {
+            Compare: (x_1, y_1) => (comparePrimitives(x_1, y_1) | 0),
+        });
+        const outDegree = ofList(List_countBy((tupledArg_1) => (tupledArg_1[0].Key | 0), initialEdges, {
+            Equals: (x_2, y_2) => (x_2 === y_2),
+            GetHashCode: (x_2) => (numberHash(x_2) | 0),
+        }), {
+            Compare: (x_3, y_3) => (comparePrimitives(x_3, y_3) | 0),
+        });
+        const inDegree = ofList(List_countBy((tupledArg_2) => (tupledArg_2[1].Key | 0), initialEdges, {
+            Equals: (x_4, y_4) => (x_4 === y_4),
+            GetHashCode: (x_4) => (numberHash(x_4) | 0),
+        }), {
+            Compare: (x_5, y_5) => (comparePrimitives(x_5, y_5) | 0),
+        });
+        const groupOf = (fromKey, toKey) => {
+            const fansIn = exists((n) => (n > 1), toArray(tryFind(toKey, inDegree)));
+            const fansOut = exists((n_1) => (n_1 > 1), toArray(tryFind(fromKey, outDegree)));
+            if (fansIn) {
+                return [1, toKey];
+            }
+            else if (fansOut) {
+                return [0, fromKey];
+            }
+            else {
+                return [1, toKey];
+            }
+        };
+        const colOf = (key_1) => {
+            let option_6;
+            return defaultArg((option_6 = tryFind(key_1, byKey), (option_6 != null) ? option_6.Col : undefined), 0) | 0;
+        };
+        const lanesByGap = ofList(map((tupledArg_4) => [tupledArg_4[0], sortBy((g) => [g[0], average(map((tupledArg_6) => {
+            let option_3;
+            return defaultArg((option_3 = tryFind(tupledArg_6[0].Key, byKey), (option_3 != null) ? option_3.Row : undefined), 0);
+        }, filter((tupledArg_5) => equalArrays(groupOf(tupledArg_5[0].Key, tupledArg_5[1].Key), g), initialEdges)), {
+            GetZero: () => 0,
+            Add: (x_9, y_8) => (x_9 + y_8),
+            DivideByInt: (x_8, i) => (x_8 / i),
+        })], map((tuple_1) => tuple_1[1], tupledArg_4[1]), {
+            Compare: (x_10, y_9) => (compareArrays(x_10, y_9) | 0),
+        })], List_groupBy((tuple) => (tuple[0] | 0), List_distinct(map((tupledArg_3) => {
+            const b_2 = tupledArg_3[1];
+            return [colOf(b_2.Key), groupOf(tupledArg_3[0].Key, b_2.Key)];
+        }, initialEdges), {
+            Equals: equalArrays,
+            GetHashCode: (x_6) => (arrayHash(x_6) | 0),
+        }), {
+            Equals: (x_7, y_7) => (x_7 === y_7),
+            GetHashCode: (x_7) => (numberHash(x_7) | 0),
+        })), {
+            Compare: (x_11, y_10) => (comparePrimitives(x_11, y_10) | 0),
+        });
+        const width = ((padX * 2) + (max(map((p_4) => p_4.Col, placed), {
+            Compare: (x_12, y_11) => (comparePrimitives(x_12, y_11) | 0),
+        }) * colW)) + boxW;
+        const height = ((padY * 2) + (max(map((p_5) => p_5.Row, placed), {
+            Compare: (x_13, y_12) => (comparePrimitives(x_13, y_12) | 0),
+        }) * rowH)) + boxH;
+        return Html_figure_Z714D7FBE(ofArray([attr_className_Z721C83C5("sch-figure"), Html_div_Z714D7FBE(ofArray([attr_className_Z721C83C5("sch-frame"), Svg_svg_Z714D7FBE(ofArray([attr_className_Z721C83C5("schematic"), svgAttr_viewBox_Z721C83C5(toText(printf("0 0 %f %f"))(width)(height)), svgAttr_custom_Z384F8060("width", float64ToString(width)), Svg_defs_Z714D7FBE(singleton_1(Svg_elem("marker", ofArray([svgAttr_custom_Z384F8060("id", "sch-arrow"), svgAttr_custom_Z384F8060("viewBox", "0 0 10 10"), svgAttr_custom_Z384F8060("refX", "10"), svgAttr_custom_Z384F8060("refY", "5"), svgAttr_custom_Z384F8060("markerUnits", "userSpaceOnUse"), svgAttr_custom_Z384F8060("markerWidth", "9"), svgAttr_custom_Z384F8060("markerHeight", "9"), svgAttr_custom_Z384F8060("orient", "auto-start-reverse"), Svg_path_Z714D7FBE(singleton_1(svgAttr_custom_Z384F8060("d", "M 0 0 L 10 5 L 0 10 z")))])))), Svg_g_Z714D7FBE(singleton_1(Html_each_Z7426A257(() => toArray_1(map((tupledArg_7) => [tupledArg_7[0].Key, tupledArg_7[1].Key], edges())), (tupledArg_8) => ((int32ToString(tupledArg_8[0]) + "->") + int32ToString(tupledArg_8[1])), (tupledArg_9) => drawEdge(repaint, byKey, (fromKey_1, toKey_1) => {
+            const group = groupOf(fromKey_1, toKey_1);
+            const peers = defaultArg(tryFind(colOf(toKey_1), lanesByGap), singleton_1(group));
+            const matchValue_3 = tryFindIndex((g_1) => equalArrays(g_1, group), peers);
+            let matchResult, i_2;
+            if (matchValue_3 != null) {
+                if (length(peers) > 1) {
+                    matchResult = 0;
+                    i_2 = matchValue_3;
+                }
+                else {
+                    matchResult = 1;
+                }
             }
             else {
                 matchResult = 1;
             }
-        }
-        else {
-            matchResult = 1;
-        }
-        switch (matchResult) {
-            case 0:
-                return 0.3 + (((0.62 - 0.3) * i_2) / ((length(peers) - 1) | 0));
-            default:
-                if (group[0] === 0) {
-                    return 0.3 + 0.04;
+            switch (matchResult) {
+                case 0:
+                    return 0.3 + (((0.62 - 0.3) * i_2) / ((length(peers) - 1) | 0));
+                default:
+                    if (group[0] === 0) {
+                        return 0.3 + 0.04;
+                    }
+                    else {
+                        return 0.58;
+                    }
+            }
+        }, tupledArg_9[0], tupledArg_9[1])))), Html_fragment_Z714D7FBE(map((p_6) => {
+            let p_1, matchValue;
+            return drawNode(repaint, (p_1 = p_6, (matchValue = p_1.Node.Runs, (matchValue == null) ? tryPick((tupledArg) => {
+                if (tupledArg[1].Key === p_1.Node.Key) {
+                    return tupledArg[0].Runs;
                 }
                 else {
-                    return 0.58;
+                    return undefined;
                 }
-        }
-    }, tupledArg_9[0], tupledArg_9[1])))), Html_fragment_Z714D7FBE(map((p_6) => {
-        let p_1, matchValue;
-        return drawNode(repaint, (p_1 = p_6, (matchValue = p_1.Node.Runs, (matchValue == null) ? tryPick((tupledArg) => {
-            if (tupledArg[1].Key === p_1.Node.Key) {
-                return tupledArg[0].Runs;
-            }
-            else {
-                return undefined;
-            }
-        }, initialEdges) : matchValue)), p_6);
-    }, placed))]))]))]));
+            }, initialEdges) : matchValue)), p_6);
+        }, placed))]))]))]));
+    });
 }
 
 /**
@@ -599,8 +601,10 @@ export function schematic(repaint, nodes, edges) {
  * graph repaint [ src ==> mapped; mapped ==> readerA; mapped ==> readerB ]
  */
 export function graph(repaint, edges) {
-    const seen = new Set([]);
-    return schematic(repaint, toList(delay_1(() => collect((matchValue) => collect((n) => (addToSet(n.Key, seen) ? singleton(n) : empty_1()), [matchValue[0], matchValue[1]]), edges))), () => edges);
+    return quiet(() => {
+        const seen = new Set([]);
+        return schematic(repaint, toList(delay_1(() => collect((matchValue) => collect((n) => (addToSet(n.Key, seen) ? singleton(n) : empty_1()), [matchValue[0], matchValue[1]]), edges))), () => edges);
+    });
 }
 
 export const legend = Html_div_Z714D7FBE(toList(delay_1(() => append(singleton(attr_className_Z721C83C5("sch-legend")), delay_1(() => append(collect((matchValue) => singleton(Html_span_Z714D7FBE(ofArray([attr_className_Z721C83C5("sch-legend-item"), Html_span_Z714D7FBE(singleton_1(attr_className_Z721C83C5("sch-swatch " + matchValue[0]))), Html_text_Z721C83C5(matchValue[1])]))), [["sch-source", "Var - a source"], ["sch-derived", "Signal - a cached node"], ["sch-reader", "a DOM binding"], ["sch-ghost", "a plain function - no node"]]), delay_1(() => singleton(Html_span_Z714D7FBE(ofArray([attr_className_Z721C83C5("sch-legend-item"), Html_span_Z714D7FBE(ofArray([attr_className_Z721C83C5("sch-swatch sch-count"), Html_text_Z721C83C5("0")])), Html_text_Z721C83C5("times it has run")]))))))))));

@@ -2,9 +2,10 @@
 import { class_type } from "../../fable_modules/fable-library-js.5.28.0/Reflection.js";
 import { Signal_observerCount, Signal_effect, Var_create } from "../../src/Fable.Ripple/Api.js";
 import { Var$1__get_Value, Var$1__Peek, Var$1__set_Value_2B595 } from "../../src/Fable.Ripple/Types.js";
+import { Base_applyItems } from "../../src/Fable.Ripple.Dom/Base.js";
+import { toArray, length, tryFindIndex, append, empty, map, ofArray, singleton } from "../../fable_modules/fable-library-js.5.28.0/List.js";
 import { Html_each_Z7426A257, Html_fragment_Z714D7FBE, Html_text_5106B011, Html_text_Z721C83C5, Html_span_Z714D7FBE, Html_div_Z714D7FBE } from "../../src/Fable.Ripple.Dom/Html.js";
 import { attr_ref_7CBEC989, attr_classList_ZA225E0A, attr_className_Z721C83C5 } from "../../src/Fable.Ripple.Dom/Attributes.js";
-import { toArray, length, tryFindIndex, singleton, append, empty, map, ofArray } from "../../fable_modules/fable-library-js.5.28.0/List.js";
 import { int32ToString } from "../../fable_modules/fable-library-js.5.28.0/Util.js";
 import { map as map_1, singleton as singleton_1, append as append_1, delay, toList } from "../../fable_modules/fable-library-js.5.28.0/Seq.js";
 import { mapIndexed } from "../../fable_modules/fable-library-js.5.28.0/Array.js";
@@ -85,6 +86,15 @@ export function Repaint__Track(_) {
 }
 
 /**
+ * Keep the demo's own instrumentation out of the devtools.
+ */
+export function quiet(build) {
+    return (element) => {
+        Base_applyItems(element, singleton(build()));
+    };
+}
+
+/**
  * Bump `repaint` whenever any signal `outputs` reads changes.
  * 
  * For an example driven by buttons, the handler bumps it and that is that. For
@@ -111,7 +121,7 @@ function chip(repaint, p) {
  * A row of run counters.
  */
 export function probes(repaint, ps) {
-    return Html_div_Z714D7FBE(ofArray([attr_className_Z721C83C5("probes"), Html_fragment_Z714D7FBE(map((p) => chip(repaint, p), ps))]));
+    return quiet(() => Html_div_Z714D7FBE(ofArray([attr_className_Z721C83C5("probes"), Html_fragment_Z714D7FBE(map((p) => chip(repaint, p), ps))])));
 }
 
 /**
@@ -130,11 +140,11 @@ export function probes(repaint, ps) {
  * it a second reason to re-run and the count would stop meaning "this changed".
  */
 export function readerOf(probe, read) {
-    return Html_text_5106B011(() => {
+    return quiet(() => Html_text_5106B011(() => {
         Probe__Hit(probe);
         read();
         return "";
-    });
+    }));
 }
 
 /**
@@ -150,7 +160,7 @@ export function reader(probe, s) {
  * A single labelled number, for readouts that are not run counts.
  */
 export function readout(label, value) {
-    return Html_div_Z714D7FBE(ofArray([attr_className_Z721C83C5("probe"), Html_span_Z714D7FBE(ofArray([attr_className_Z721C83C5("probe-label"), Html_text_Z721C83C5(label)])), Html_span_Z714D7FBE(ofArray([attr_className_Z721C83C5("probe-count"), Html_text_5106B011(value)]))]));
+    return quiet(() => Html_div_Z714D7FBE(ofArray([attr_className_Z721C83C5("probe"), Html_span_Z714D7FBE(ofArray([attr_className_Z721C83C5("probe-label"), Html_text_Z721C83C5(label)])), Html_span_Z714D7FBE(ofArray([attr_className_Z721C83C5("probe-count"), Html_text_5106B011(value)]))])));
 }
 
 /**
@@ -161,10 +171,10 @@ export function readout(label, value) {
  * This is the general form, for a value that is not simply a source's contents.
  */
 export function peekedWith(repaint, label, value) {
-    return readout(label, () => {
+    return quiet(() => readout(label, () => {
         Repaint__Track(repaint);
         return value();
-    });
+    }));
 }
 
 /**
@@ -235,14 +245,14 @@ export function Trace__get_Length(_) {
  * each showing where it came in the sequence or that it was skipped.
  */
 export function traceStrip(repaint, trace, names) {
-    return Html_div_Z714D7FBE(toList(delay(() => append_1(singleton_1(attr_className_Z721C83C5("trace")), delay(() => map_1((name) => Html_div_Z714D7FBE(ofArray([attr_className_Z721C83C5("trace-step"), attr_classList_ZA225E0A(() => {
+    return quiet(() => Html_div_Z714D7FBE(toList(delay(() => append_1(singleton_1(attr_className_Z721C83C5("trace")), delay(() => map_1((name) => Html_div_Z714D7FBE(ofArray([attr_className_Z721C83C5("trace-step"), attr_classList_ZA225E0A(() => {
         Repaint__Track(repaint);
         return singleton(["is-skipped", Trace__PositionOf_Z721C83C5(trace, name) == null]);
     }), Html_span_Z714D7FBE(ofArray([attr_className_Z721C83C5("trace-order"), Html_text_5106B011(() => {
         Repaint__Track(repaint);
         const matchValue = Trace__PositionOf_Z721C83C5(trace, name);
         return (matchValue == null) ? "-" : int32ToString(matchValue);
-    })])), Html_span_Z714D7FBE(ofArray([attr_className_Z721C83C5("trace-name"), Html_text_Z721C83C5(name)]))])), names))))));
+    })])), Html_span_Z714D7FBE(ofArray([attr_className_Z721C83C5("trace-name"), Html_text_Z721C83C5(name)]))])), names)))))));
 }
 
 /**
@@ -284,13 +294,13 @@ export function Log__get_Count(_) {
 }
 
 export function logPane(log) {
-    return Html_div_Z714D7FBE(ofArray([attr_className_Z721C83C5("log"), attr_ref_7CBEC989((el) => {
+    return quiet(() => Html_div_Z714D7FBE(ofArray([attr_className_Z721C83C5("log"), attr_ref_7CBEC989((el) => {
         Signal_effect(() => {
             Var$1__get_Value(Log__get_Lines(log));
             window.setTimeout(() => {
                 el.scrollTop = el.scrollHeight;
             }, 0);
         });
-    }), Html_each_Z7426A257(() => mapIndexed((i, l) => [i, l], toArray(Var$1__get_Value(Log__get_Lines(log)))), (tuple) => (tuple[0] | 0), (tupledArg) => Html_div_Z714D7FBE(singleton(Html_text_Z721C83C5(tupledArg[1]))))]));
+    }), Html_each_Z7426A257(() => mapIndexed((i, l) => [i, l], toArray(Var$1__get_Value(Log__get_Lines(log)))), (tuple) => (tuple[0] | 0), (tupledArg) => Html_div_Z714D7FBE(singleton(Html_text_Z721C83C5(tupledArg[1]))))])));
 }
 

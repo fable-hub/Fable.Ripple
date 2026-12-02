@@ -22,6 +22,9 @@
     <loc>https://fable-hub.github.io/Fable.Ripple/demo/</loc>
   </url>
   <url>
+    <loc>https://fable-hub.github.io/Fable.Ripple/demo/devtools/</loc>
+  </url>
+  <url>
     <loc>https://fable-hub.github.io/Fable.Ripple/guide/getting-started/</loc>
   </url>
   <url>
@@ -271,6 +274,27 @@
     <loc>https://fable-hub.github.io/Fable.Ripple/reference/fable-ripple/fable-ripple/</loc>
   </url>
   <url>
+    <loc>https://fable-hub.github.io/Fable.Ripple/reference/fable-ripple/fable-ripple/debug/</loc>
+  </url>
+  <url>
+    <loc>https://fable-hub.github.io/Fable.Ripple/reference/fable-ripple/fable-ripple/debugnode/</loc>
+  </url>
+  <url>
+    <loc>https://fable-hub.github.io/Fable.Ripple/reference/fable-ripple/fable-ripple/debugnodekind/</loc>
+  </url>
+  <url>
+    <loc>https://fable-hub.github.io/Fable.Ripple/reference/fable-ripple/fable-ripple/debugscope/</loc>
+  </url>
+  <url>
+    <loc>https://fable-hub.github.io/Fable.Ripple/reference/fable-ripple/fable-ripple/debugstep/</loc>
+  </url>
+  <url>
+    <loc>https://fable-hub.github.io/Fable.Ripple/reference/fable-ripple/fable-ripple/debugstepkind/</loc>
+  </url>
+  <url>
+    <loc>https://fable-hub.github.io/Fable.Ripple/reference/fable-ripple/fable-ripple/debugupdate/</loc>
+  </url>
+  <url>
     <loc>https://fable-hub.github.io/Fable.Ripple/reference/fable-ripple/fable-ripple/reactivenode/</loc>
   </url>
   <url>
@@ -389,6 +413,9 @@
   </url>
   <url>
     <loc>https://fable-hub.github.io/Fable.Ripple/ripple-dom/control-flow/</loc>
+  </url>
+  <url>
+    <loc>https://fable-hub.github.io/Fable.Ripple/ripple-dom/devtools/</loc>
   </url>
   <url>
     <loc>https://fable-hub.github.io/Fable.Ripple/ripple-dom/elements/</loc>
