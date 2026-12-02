@@ -137,15 +137,9 @@ type ComponentAttribute() =
 
                 // Vite evaluates the incoming module before the outgoing module's
                 // callbacks, so registering in the module body is itself the swap.
+                // One line: Fable's source map does not count newlines inside a macro.
                 let macro =
-                    String.concat
-                        "\n"
-                        [
-                            "(() => {"
-                            "  if (import.meta.hot) { import.meta.hot.accept(); }"
-                            "  return $0(import.meta.url, $1, $2);"
-                            "})()"
-                        ]
+                    "(() => { if (import.meta.hot) { import.meta.hot.accept(); } return $0(import.meta.url, $1, $2); })()"
 
                 let body =
                     Emit(
