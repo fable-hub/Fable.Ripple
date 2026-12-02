@@ -130,6 +130,21 @@ let tests =
                                 do! assertLocator builds (haveText "2")
                             }
                     )
+
+                    testComponent (
+                        "switch rebuilds on Notify, not on an equal write",
+                        "SwitchNotify",
+                        fun root ->
+                            promise {
+                                let builds = root.locator "#builds"
+                                do! assertLocator builds (haveText "1")
+                                do! click (root.locator "#same")
+                                do! assertLocator builds (haveText "1")
+                                do! click (root.locator "#notify")
+                                do! assertLocator builds (haveText "2")
+                                do! assertLocator (root.locator "#page") (haveText "a")
+                            }
+                    )
                 ]
             )
 
