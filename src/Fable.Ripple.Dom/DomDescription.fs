@@ -178,7 +178,7 @@ module internal DomDescription =
         Diagnostics.describeWrite <- fun binding target -> describeWrite binding (unbox target)
 #endif
 
-/// `Signal.autorun` for a DOM binding: the devtools show `kind`, `name` and the node it writes to.
+/// `Signal.autorun` for a DOM binding, without its warning: the devtools show `kind`, `name` and the node it writes to.
 module internal Binding =
 #if DEBUG
     let autorunOn (kind: string) (name: string) (target: obj) (fn: unit -> unit) : unit =
@@ -190,8 +190,8 @@ module internal Binding =
                      kind + ":" + name)
                 target
 
-        Fable.Ripple.Signal.autorun fn
+        Fable.Ripple.Signal.autorunKept fn |> ignore
 #else
     let inline autorunOn (kind: string) (name: string) (target: obj) (fn: unit -> unit) : unit =
-        Fable.Ripple.Signal.autorun fn
+        Fable.Ripple.Signal.autorunKept fn |> ignore
 #endif

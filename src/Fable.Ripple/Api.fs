@@ -216,10 +216,7 @@ module Signal =
     /// Read the current value without registering a dependency.
     let inline peek (s: Signal<'a>) : 'a = s.Peek()
 
-    /// Run `fn` now and re-run it whenever a signal it reads changes. The effect
-    /// lives as long as the enclosing scope; there is no handle to dispose it earlier.
-    /// A body that reads no signal on its first run is not kept.
-    let autorun (fn: unit -> unit) : unit =
+    let internal autorunKept (fn: unit -> unit) : bool =
 #if DEBUG
         let binding, target = Diagnostics.takeBinding ()
 #endif
@@ -242,9 +239,26 @@ module Signal =
             || NodeFlags.has NodeFlags.HasOwned eff.Flags
         then
             Scope.register eff
+            true
+        else
 #if DEBUG
-        elif Diagnostics.enabled then
-            Diagnostics.discard eff
+            if Diagnostics.enabled then
+                Diagnostics.discard eff
+#endif
+
+            false
+
+    /// Run `fn` now and re-run it whenever a signal it reads changes. The effect
+    /// lives as long as the enclosing scope; there is no handle to dispose it earlier.
+    /// A body that reads no signal on its first run is not kept.
+    let autorun (fn: unit -> unit) : unit =
+#if DEBUG
+        if not (autorunKept fn) then
+            JS.console.warn (
+                "Signal.autorun: the body read no signal on its first run, so it will not run again. Read the signals before any early return."
+            )
+#else
+        autorunKept fn |> ignore
 #endif
 
     /// Run `fn` now and re-run it whenever a signal it reads changes.

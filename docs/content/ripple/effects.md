@@ -38,6 +38,24 @@ Signal.autorun (fun () -> printfn "count = %d" count.Value)
 count.Value <- 1 // count = 1
 ```
 
+When the body reads no signal on its first run, `Signal.autorun`{fsharp} drops it, and the body does not run again. A Debug build writes a warning to the console. Read the signals before any early return:
+
+```fsharp
+// Dropped: on the first run, the body returns before it reads `code`
+Signal.autorun (fun () ->
+    if loaded then
+        save code.Value
+)
+
+// Kept
+Signal.autorun (fun () ->
+    let text = code.Value
+
+    if loaded then
+        save text
+)
+```
+
 ## Subscribe
 
 `Signal.subscribe`{fsharp} is the same, with the current value passed to the handler:

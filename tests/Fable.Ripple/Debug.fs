@@ -26,6 +26,9 @@ let private siteAt (line: int) : obj =
 [<Fable.Core.Emit("(() => { const v8 = process.getBuiltinModule('v8'); v8.setFlagsFromString('--expose-gc'); process.getBuiltinModule('vm').runInNewContext('gc')(); })()")>]
 let private collectGarbage () : unit = Fable.Core.Util.jsNative
 
+[<Fable.Core.Emit("(() => { const warn = console.warn; const calls = []; console.warn = (...args) => calls.push(args.join(' ')); try { $0() } finally { console.warn = warn } return calls })()")>]
+let private warningsOf (fn: unit -> unit) : string[] = Fable.Core.Util.jsNative
+
 let private stepsOf (update: DebugUpdate) (id: int) =
     update.Steps |> Seq.filter (fun s -> s.NodeId = id) |> Seq.toList
 
@@ -33,6 +36,38 @@ let tests =
     testSequenced (
         "Debug",
         [
+            test (
+                "autorun warns when its body reads no signal on its first run",
+                fun _ ->
+                    let ready = Var.create false
+                    let mutable initialised = false
+
+                    let warnings =
+                        warningsOf (fun () ->
+                            Signal.autorun (fun () ->
+                                if initialised then
+                                    ready.Value |> ignore
+                            )
+                        )
+
+                    assertThat warnings.Length (isEqualTo 1)
+                    assertThat (warnings.[0].StartsWith "Signal.autorun:") (isEqualTo true)
+            )
+
+            test (
+                "autorun does not warn when its body reads a signal, and the binding variant never warns",
+                fun _ ->
+                    let ready = Var.create false
+
+                    let warnings =
+                        warningsOf (fun () ->
+                            Signal.autorun (fun () -> ready.Value |> ignore)
+                            Signal.autorunKept ignore |> ignore
+                        )
+
+                    assertThat warnings.Length (isEqualTo 0)
+            )
+
             test (
                 "a write records the write, the recomputation and the effect, with their causes",
                 fun _ ->
