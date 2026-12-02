@@ -188,12 +188,24 @@ let app () =
 Html.mount "app" app |> ignore
 ```
 
+## ARIA attributes
+
+`attr.aria`{fsharp} sets an `aria-*` attribute. The name does not include the `aria-` prefix:
+
+```fsharp
+attr.aria ("label", "Close")
+attr.aria ("expanded", isOpen)
+attr.aria ("current", fun () -> active.Value)
+```
+
+The value is a string or a `bool`{fsharp}, given as a value, a signal or a function. A `bool`{fsharp} is written as `"true"`{fsharp} or `"false"`{fsharp}.
+
 ## Custom attributes
 
 `attr.custom`{fsharp} sets an attribute the DSL has no name for:
 
 ```fsharp
-attr.custom ("aria-current", fun () -> if active.Value then "true" else "false")
+attr.custom ("popovertarget", "menu")
 ```
 
 It calls `setAttribute`{js}, so it writes the markup rather than the live property. For a name that is a form property, use the named member above.

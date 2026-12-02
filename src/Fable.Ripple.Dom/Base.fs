@@ -240,6 +240,12 @@ module Base =
     let attribute (name: string) (value: string) : DomItem =
         Apply(fun element -> element.setAttribute (name, value))
 
+    let internal ariaBool (v: bool) =
+        if v then
+            "true"
+        else
+            "false"
+
     /// Reactive attribute driven by an auto-tracked callback. The DOM is written
     /// only when the callback's result differs from the last value written.
     let bindAttribute (name: string) (callback: unit -> string) : DomItem =

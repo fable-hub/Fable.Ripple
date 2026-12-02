@@ -543,6 +543,33 @@ let private onMount () : DomItem =
                 ]
         ]
 
+let private ariaStates () : DomItem =
+    let isOpen = Var.create false
+    let label = Var.create "closed"
+
+    Html.div
+        [
+            Html.button
+                [
+                    attr.id "toggle"
+                    attr.aria ("hidden", false)
+                    attr.aria ("expanded", isOpen)
+                    attr.aria ("pressed", (fun () -> isOpen.Value))
+                    attr.aria ("label", label)
+                    attr.aria ("description", (fun () -> label.Value + "!"))
+
+                    on.click (fun _ ->
+                        isOpen.Value <- not isOpen.Value
+
+                        label.Value <-
+                            if isOpen.Value then
+                                "open"
+                            else
+                                "closed"
+                    )
+                ]
+        ]
+
 let all: (string * (unit -> DomItem)) list =
     [
         "ReactiveText", reactiveText
@@ -561,4 +588,5 @@ let all: (string * (unit -> DomItem)) list =
         "NumericTemplate", numericTemplate
         "MountDisposal", mountDisposal
         "OnMount", onMount
+        "AriaStates", ariaStates
     ]

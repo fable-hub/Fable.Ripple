@@ -221,6 +221,25 @@ let tests =
             )
 
             testComponent (
+                "aria writes booleans as true and false, and follows signals and functions",
+                "AriaStates",
+                fun root ->
+                    promise {
+                        let toggle = root.locator "#toggle"
+                        do! assertLocator toggle (haveAttribute "aria-hidden" "false")
+                        do! assertLocator toggle (haveAttribute "aria-expanded" "false")
+                        do! assertLocator toggle (haveAttribute "aria-pressed" "false")
+                        do! assertLocator toggle (haveAttribute "aria-label" "closed")
+                        do! assertLocator toggle (haveAttribute "aria-description" "closed!")
+                        do! click toggle
+                        do! assertLocator toggle (haveAttribute "aria-expanded" "true")
+                        do! assertLocator toggle (haveAttribute "aria-pressed" "true")
+                        do! assertLocator toggle (haveAttribute "aria-label" "open")
+                        do! assertLocator toggle (haveAttribute "aria-description" "open!")
+                    }
+            )
+
+            testComponent (
                 "Svg elements are created in the SVG namespace",
                 "Svg",
                 fun root ->
