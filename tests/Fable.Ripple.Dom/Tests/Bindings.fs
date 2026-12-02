@@ -76,5 +76,18 @@ let tests =
                         do! assertLocator (root.locator "#route") (haveText "home")
                     }
             )
+
+            testComponent (
+                "a handler run by an effect does not subscribe the effect to what it reads",
+                "HandlerFromEffect",
+                fun root ->
+                    promise {
+                        do! assertLocator (root.locator "#runs") (haveText "1")
+                        do! click (root.locator "#other")
+                        do! assertLocator (root.locator "#runs") (haveText "1")
+                        do! click (root.locator "#trigger")
+                        do! assertLocator (root.locator "#runs") (haveText "2")
+                    }
+            )
         ]
     )

@@ -114,10 +114,48 @@ let private rawChange () : DomItem =
                 ]
         ]
 
+/// The effect clicks `#target`, whose handler reads `other` while the effect runs.
+let private handlerFromEffect () : DomItem =
+    let trigger = Var.create 0
+    let other = Var.create 0
+    let runs = Var.create 0
+
+    Html.div
+        [
+            Html.button
+                [
+                    attr.id "target"
+                    on.click (fun _ -> other.Value |> ignore)
+                    attr.ref (fun el ->
+                        Signal.autorun (fun () ->
+                            trigger.Value |> ignore
+                            el.click ()
+                            runs.Value <- runs.Peek() + 1
+                        )
+                    )
+                ]
+            Html.button
+                [
+                    attr.id "trigger"
+                    on.click (fun _ -> trigger.Value <- trigger.Value + 1)
+                ]
+            Html.button
+                [
+                    attr.id "other"
+                    on.click (fun _ -> other.Value <- other.Value + 1)
+                ]
+            Html.output
+                [
+                    attr.id "runs"
+                    Html.text (fun () -> string runs.Value)
+                ]
+        ]
+
 let all: (string * (unit -> DomItem)) list =
     [
         "BindValue", bindValue
         "BindCheckedFromCode", bindCheckedFromCode
         "RawChange", rawChange
         "HashRouter", hashRouter
+        "HandlerFromEffect", handlerFromEffect
     ]

@@ -25,6 +25,8 @@ let app () =
 Html.mount "app" app |> ignore
 ```
 
+A handler runs untracked and batched. A signal that the handler reads does not become a dependency, and all the writes of one handler cause one flush.
+
 ## Value-extracting shortcuts
 
 Some handlers hand you the value instead of the event. `on.input`{fsharp} and `on.change`{fsharp} pass the field's text; `on.checkedChange`{fsharp} passes the checkbox state:
