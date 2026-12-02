@@ -227,6 +227,33 @@ let private switchNotify () : DomItem =
             counter "builds" builds
         ]
 
+let private ofOption () : DomItem =
+    let notice = Var.create (Some "saved")
+
+    Html.div
+        [
+            button "clear" (fun () -> notice.Value <- None)
+            button "set" (fun () -> notice.Value <- Some "sent")
+
+            Html.p
+                [
+                    attr.id "static"
+                    Some "flag" |> Html.ofOption (fun flag -> attr.data ("flag", flag))
+                    None |> Html.ofOption (fun (text: string) -> Html.text text)
+                    Html.text "static"
+                ]
+
+            Html.switch
+                notice
+                (Html.ofOption (fun text ->
+                    Html.p
+                        [
+                            attr.id "notice"
+                            Html.text text
+                        ]
+                ))
+        ]
+
 let all: (string * (unit -> DomItem)) list =
     [
         "Show", show
@@ -234,6 +261,7 @@ let all: (string * (unit -> DomItem)) list =
         "Switch", switch
         "SwitchWith", switchWith
         "SwitchNotify", switchNotify
+        "OfOption", ofOption
         "Dynamic", dynamic
         "EffectDisposal", effectDisposal
     ]
