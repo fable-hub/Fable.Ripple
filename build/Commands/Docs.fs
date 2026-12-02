@@ -92,6 +92,28 @@ let private compileDemo () =
     copyTree (Path.Combine(Workspace.demo.``.``, "dist")) target
     File.Delete(Path.Combine(target, "index.html"))
 
+let private compileDevtoolsDemo () =
+    // --noCache: the Release build above wrote the same .fs.js files.
+    Command.Run(
+        "dotnet",
+        "fable . -c Debug --sourceMaps --noCache --exclude Fable.Ripple.Plugin",
+        workingDirectory = Workspace.demo.``.``
+    )
+
+    Command.Run(
+        Utils.npx,
+        "vite build --mode devtools --base=/Fable.Ripple/demo-devtools/ --outDir dist-devtools --sourcemap --minify false",
+        workingDirectory = Workspace.demo.``.``
+    )
+
+    let target = Path.Combine(Workspace.``.``, "docs", "static", "demo-devtools")
+
+    if Directory.Exists target then
+        Directory.Delete(target, true)
+
+    copyTree (Path.Combine(Workspace.demo.``.``, "dist-devtools")) target
+    File.Delete(Path.Combine(target, "index.html"))
+
 let private site (command: string) (watch: bool) (settings: DocsSettings) (extra: string seq) =
     let before =
         if watch then
@@ -129,6 +151,7 @@ type BuildCommand() =
     override _.Execute(context, settings, _) =
         writeSnippetCss ()
         compileDemo ()
+        compileDevtoolsDemo ()
         compileVisuals ()
         site "build" false settings (forwarded context)
 
@@ -139,6 +162,7 @@ type CheckCommand() =
     override _.Execute(context, settings, _) =
         writeSnippetCss ()
         compileDemo ()
+        compileDevtoolsDemo ()
         compileVisuals ()
         site "check" false settings (forwarded context)
 
@@ -174,6 +198,7 @@ type WatchCommand() =
     override _.Execute(context, settings, _) =
         writeSnippetCss ()
         compileDemo ()
+        compileDevtoolsDemo ()
         compileVisuals ()
 
         let host =

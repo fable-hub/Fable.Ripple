@@ -92,7 +92,7 @@ let create () =
         Query = Var.create ""
         Gaps = Var.create []
         Height = Var.create height
-        Dock = Var.create (Page.loadFlag "rdt-dock")
+        Dock = Var.create (Page.load "rdt-dock" <> "0")
         Expanded = Var.create Set.empty
         ScopeLimits = Var.create Map.empty
         FlowView = Viewport.create ()
@@ -844,7 +844,7 @@ let private entryView (s: State) (entry: Entry) =
             [
                 attr.className "rdt-gap"
                 attr.title
-                    "Recording was off: the panel was closed, or Recording was paused. Turn on While closed to keep recording with the panel closed."
+                    "Recording was off because the panel was closed or Recording was paused. To record while the panel is closed, turn on While closed."
                 Html.text ("⋯ " + plural writes "write" "writes" + " not recorded")
             ]
     | Flushes(task, count) ->
@@ -858,7 +858,7 @@ let private entryView (s: State) (entry: Entry) =
                 attr.toggleClass ("rdt-selected", (fun () -> s.SelectedTask.Value = task))
                 pressedAs "aria-selected" (fun () -> s.SelectedTask.Value = task)
                 attr.title
-                    "These updates ran in the same JavaScript task, each with its own flush. Wrapping the writes in Signal.batch makes them one update with one flush."
+                    "These updates ran in the same JavaScript task, and each update flushed separately. To make them one update with one flush, wrap the writes in Signal.batch."
                 on.click (fun _ -> showTask s task)
                 Html.text (
                     "⚠ "
@@ -914,7 +914,7 @@ let private updateList (s: State) =
                                 [
                                     attr.className "rdt-hint"
                                     Html.text
-                                        "Nothing recorded yet. Interact with the page: every write and what it caused shows up here."
+                                        "Nothing recorded yet. Use the page. Each write and its results appear here."
                                 ]
                     )
                 ]
@@ -1015,7 +1015,7 @@ let private flowView (s: State) (u: DebugUpdate) =
                             [
                                 attr.className "rdt-main-sub"
                                 attr.title
-                                    "An update records at most 20,000 steps. The steps after that are counted, not recorded."
+                                    "The panel records a maximum of 20,000 steps for each update. It counts the steps after that but does not record them."
                                 Html.text (string u.Dropped + " steps not recorded")
                             ]
                     legend ()
@@ -1093,7 +1093,8 @@ let private flowView (s: State) (u: DebugUpdate) =
                 Html.div
                     [
                         attr.className "rdt-empty"
-                        Html.text "This update created or disposed nodes without evaluating any."
+                        Html.text
+                            "This update created or disposed nodes. It did not evaluate a node."
                     ]
             else
                 view
@@ -1167,9 +1168,9 @@ let private updatesTab (s: State) (inspector: DomItem) =
                             attr.className "rdt-main rdt-empty"
                             Html.text (
                                 if Array.isEmpty (Debug.updates ()) then
-                                    "Nothing recorded. Interact with the page to record an update."
+                                    "Nothing recorded. Use the page to record an update."
                                 else
-                                    "Select an update on the left to see what it wrote, what that invalidated, and which effects ran."
+                                    "Select an update on the left to see its writes, the values that they invalidated, and the effects that ran."
                             )
                         ]
             )
@@ -1375,7 +1376,7 @@ let private graphTab (s: State) (inspector: DomItem) =
                         [
                             attr.className "rdt-main rdt-empty"
                             Html.text
-                                "Select a node, or pick an element on the page with ⌖, to see what it depends on and what depends on it."
+                                "Select a node, or use ⌖ to pick an element on the page. The graph shows what the node depends on and what depends on it."
                         ]
                 | Some n ->
                     let latest =
@@ -1409,7 +1410,7 @@ let private graphTab (s: State) (inspector: DomItem) =
                                             [
                                                 attr.className "rdt-main-sub"
                                                 Html.text
-                                                    "depends on ← · → used by. Teal: ran in the latest update. Double-click a node to centre it."
+                                                    "depends on ← · → used by. Teal: ran in the latest update. Double-click a node to center it."
                                             ]
                                     ]
                                 view
@@ -1810,7 +1811,7 @@ let private ownersTab (s: State) (inspector: DomItem) =
                                 [
                                     attr.className "rdt-main-sub"
                                     Html.text
-                                        "Each mount, list row and dynamic branch owns the nodes it created, and disposes them when it leaves."
+                                        "Each mount, list row and dynamic branch owns the nodes that it created. It disposes them when it is removed."
                                 ]
                         ]
                     Html.div
@@ -1829,7 +1830,7 @@ let private ownersTab (s: State) (inspector: DomItem) =
                                             [
                                                 attr.className "rdt-hint"
                                                 Html.text
-                                                    "No scope yet. Html.mount, list rows and dynamic branches open one."
+                                                    "No scope yet. Html.mount, list rows and dynamic branches open scopes."
                                             ]
                                     | roots ->
                                         Html.div
@@ -2255,7 +2256,7 @@ let private inspectorView (s: State) (n: DebugNode) (viewed: DebugUpdate option)
                                                 [
                                                     attr.className "rdt-stale"
                                                     attr.title
-                                                        "A source changed since this value was computed. It is recomputed when the application reads it."
+                                                        "A source changed after this value was computed. The value is recomputed when the application reads it."
                                                     Html.text "stale"
                                                 ]
 
@@ -2688,7 +2689,7 @@ let private header (s: State) =
                         "Pick an element on the page to inspect its bindings (Esc to cancel)"
                         "⌖ Pick"
                 ]
-            toggleButton s.Flash "Flash the elements each update writes to" "✦ Flash"
+            toggleButton s.Flash "Outline the elements that each update writes to" "✦ Flash"
             Html.button
                 [
                     attr.className "rdt-btn"
@@ -2705,10 +2706,7 @@ let private header (s: State) =
                     )
                 ]
             toggleButton s.Background "Keep recording while the panel is closed" "While closed"
-            toggleButton
-                s.Dock
-                "Reserve space at the bottom of the page instead of covering it"
-                "Dock"
+            toggleButton s.Dock "Reserve space for the panel at the bottom of the page" "Dock"
             Html.button
                 [
                     attr.className "rdt-btn"

@@ -2,9 +2,15 @@
 title: Devtools
 ---
 
-The devtools panel shows every update of the reactive graph: what started it, what it wrote, what that recomputed, and which DOM bindings ran. It also shows the dependency graph around a node and the scopes that own the nodes.
+The devtools panel shows each update of the reactive graph. For each update, it shows the cause, the writes, the recomputed values and the DOM bindings that ran.
 
-The devtools exist in debug builds only. A release build does not bundle any of their code.
+The panel also shows the dependency graph around a node, and the scopes that own the nodes.
+
+<video src="/Fable.Ripple/media/devtools.mp4" autoplay loop muted playsinline controls width="1280" height="880" style="width: 100%; height: auto;"></video>
+
+To try the panel, open the [demo with devtools](../demo/devtools.md). That page runs the demo in a Debug build.
+
+The devtools work in a Debug build only. A Release build contains no devtools code.
 
 ## Setup
 
@@ -20,11 +26,11 @@ Fable.Ripple.Devtools.Devtools.install ()
 Html.mount "root" App.view |> ignore
 ```
 
-Signals created at the top level of other modules get no creation site and no inferred name. Signals created by components and by `Html.mount`{fsharp} are recorded.
+The panel records the signals that components and `Html.mount`{fsharp} create. A signal created at the top level of another module has no creation site and no inferred name.
 
 `dotnet fable watch` builds in Debug. `dotnet fable` builds in Release.
 
-Press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> (<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> on macOS) to open the panel. You can also click the `◎ Ripple` button at the bottom centre of the page. <kbd>Esc</kbd> closes the panel.
+Press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> (<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> on macOS) to open the panel. You can also click the `◎ Ripple` button at the bottom center of the page. <kbd>Esc</kbd> closes the panel.
 
 Drag the top edge of the panel to resize it. You can also focus the edge and press <kbd>↑</kbd> and <kbd>↓</kbd>.
 
@@ -32,7 +38,7 @@ The panel keeps these settings across reloads: whether it is open, its height, *
 
 ### Dock
 
-**default:** off
+**default:** on
 
 Reserves space for the panel at the bottom of the page. The page scrolls above the panel. When off, the panel covers the bottom of the page.
 
@@ -52,7 +58,7 @@ Switches between **System**, **Light** and **Dark**. **System** follows the oper
 | <kbd>Enter</kbd> or <kbd>Space</kbd> | Selects the focused update, node, box or link |
 | <kbd>O</kbd> | Opens the location of the focused update, node or box in the editor |
 | <kbd>→</kbd> <kbd>←</kbd> | Expands or collapses the focused scope |
-| <kbd>Esc</kbd> | Cancels **⌖ Pick**, else closes the panel |
+| <kbd>Esc</kbd> | Cancels **⌖ Pick**. When Pick is off, closes the panel |
 
 ## Recording
 
@@ -82,10 +88,11 @@ Forgets the recorded updates and the selection.
 
 ### Cost
 
-Recording slows the page down:
+Recording makes the page slower:
 
 - Creating 10,000 list rows takes about 50% longer from the click to the next frame.
-- The script time alone is about 3 times longer. Timings the page measures itself are higher while recording.
+- The script time alone is about 3 times longer.
+- Timings that the page measures itself are higher during recording.
 - Each recorded write costs about 10 µs to capture its location.
 
 ### Limits
@@ -98,11 +105,11 @@ Recording slows the page down:
 | Steps recorded for one update | 20,000 |
 | Writes with a location in one update | 200 |
 
-Past one of the first three limits, the oldest updates are dropped.
+When the panel reaches one of the first three limits, it drops the oldest updates.
 
-Past the step limit, the update records no more steps. Its flow gives the number of steps not recorded, such as `12 steps not recorded`.
+When an update reaches the step limit, the panel records no more steps for that update. The flow shows the number of steps that it did not record, such as `12 steps not recorded`.
 
-Past the location limit, writes are recorded without a location.
+When an update reaches the location limit, the panel records the next writes without a location.
 
 ## Source maps
 
@@ -116,13 +123,13 @@ With source maps, the panel:
 
 - shows `Counter.fs:12` instead of `Counter.fs.js:20`
 - names a node after the variable it is bound to, such as `celsius`
-- opens the file in your editor when you click a location, through Vite
+- opens the file in your editor when you click a location. This needs the Vite dev server.
 
-A name given with `Debug.name`{fsharp} takes precedence over the variable name.
+A name from `Debug.name`{fsharp} replaces the variable name.
 
 ## Updates
 
-An update is everything that happened between a cause and the moment the graph settled. The list shows the newest first.
+An update contains all the changes from one cause until the graph settles. The list shows the newest update first.
 
 The cause of an update is one of:
 
@@ -135,43 +142,45 @@ The cause of an update is one of:
 | Scopes or nodes disposed outside any write or event | `dispose` |
 | A mount, a list row or a first run, with no write | `build` |
 
-A build in which a run writes a source is labelled as a write.
+When a run in a build writes a source, the panel labels the update as a write.
 
-A button, a link or a labelled element is named by its text or its `aria-label`.
+The panel names a button, a link or a labeled element by its text or its `aria-label`.
 
 ### Follow
 
 **default:** on
 
-Shows the newest update as it arrives. Selecting an update turns it off.
+Shows the newest update when it arrives. When you select an update, Follow turns off.
 
 ### Builds
 
 **default:** on
 
-Shows the updates labelled `build`. Turn it off to see only the updates that wrote a source.
+Shows the updates labeled `build`. To see only the updates that wrote a source, turn Builds off.
 
 ### ✦ Flash
 
 **default:** off
 
-Outlines on the page the elements each recorded update writes to, up to 300 per update. Only DOM bindings are outlined.
+Outlines the page elements that each recorded update writes to. It outlines a maximum of 300 elements for each update.
+
+Flash outlines only the writes of DOM bindings. It does not outline the writes of code in `Debug.mute`{fsharp}.
 
 ### Flow
 
-Select an update to see its flow. The columns follow causality: the cause, the writes, the derived values they invalidated, then the effects.
+Select an update to see its flow. The columns show the cause, then the writes, then the derived values that the writes invalidated, then the effects.
 
-- Nodes alike are grouped, such as `text in <td> ×1000`.
+- Similar nodes are in one box, such as `text in <td> ×1000`.
 - A written source shows the line of its write, such as `write at Form.fs:44`.
-- The first run of a node created in the update follows the run that created it, with a dotted arrow.
-- The nodes the update disposed are one `disposed ×N` box.
-- A location opens the file in your editor when you click it.
+- When the update creates a node, a dotted arrow connects the run that created the node to the first run of the node.
+- One `disposed ×N` box shows the nodes that the update disposed.
+- When you click a location, the file opens in your editor.
 
-| Colour | Meaning |
+| Color | Meaning |
 | --- | --- |
 | Blue | A source was written |
 | Green | A derived value changed |
-| Amber, dashed | A derived value was recomputed to the same value. The propagation stopped there |
+| Amber, dashed | A derived value was recomputed to the same value. The update stopped at this node |
 | Purple | An effect ran. For a DOM binding, the box shows what it wrote |
 
 | Arrow | Meaning |
@@ -183,7 +192,7 @@ Select an update to see its flow. The columns follow causality: the cause, the w
 
 **Replay** shows the flow one column at a time. ◀ and ▶ move one column back or forward.
 
-The flow fits the view until you zoom or pan it. After that, the zoom and position stay the same when you select another update. **Fit** fits the flow again.
+The flow fits the view until you zoom or pan it. After that, the zoom and the position stay the same when you select another update. **Fit** fits the flow in the view again.
 
 | Action | Result |
 | --- | --- |
@@ -193,19 +202,21 @@ The flow fits the view until you zoom or pan it. After that, the zoom and positi
 
 ### Flushes in one task
 
-Writes outside an event handler each flush separately. When one JavaScript task flushes more than once, the list shows a banner such as `⚠ 100 flushes in one task: not batched`. Select the banner to see the kept updates of the task as one flow.
+Each write outside an event handler flushes separately. When one JavaScript task flushes more than once, the list shows a banner, such as `⚠ 100 flushes in one task: not batched`. Select the banner to see the updates of that task in one flow.
 
 Wrap the writes in `Signal.batch`{fsharp} to make them one update.
 
 ## Graph
 
-The graph shows the selected node, everything it depends on, and what depends on it two levels down. Nodes that ran in the latest update are teal.
+The graph shows the selected node, all the nodes that it depends on, and the nodes that depend on it to two levels. The nodes that ran in the latest update are teal.
 
-The search box lists up to 300 live nodes whose `#id`, name or file matches, in that order. With an empty search, it lists the named nodes, the sources, and the computeds and effects that are not DOM bindings. Each row shows the node's `#id`.
+The search box lists a maximum of 300 live nodes. It shows the nodes whose `#id` matches first, then the nodes whose name matches, then the nodes whose file matches.
 
-Double-click a box in the flow or in the graph to centre the graph on it. The graph pans and zooms like the flow. After you zoom it, the graph keeps that zoom and centres on each node you select.
+When the search is empty, the list shows the named nodes, the sources, and the computeds and effects that are not DOM bindings. Each row shows the `#id` of the node.
 
-**⌖ Pick** selects the bindings of an element on the page. When the element and the elements around it have no binding, the outline says so and Pick stays on. Press <kbd>Esc</kbd> to cancel.
+To center the graph on a box, double-click the box in the flow or in the graph. The graph pans and zooms like the flow. After you zoom the graph, it keeps that zoom and centers on each node that you select.
+
+**⌖ Pick** selects the bindings of an element on the page. When the element and the elements around it have no binding, the outline shows a message and Pick stays on. To cancel Pick, press <kbd>Esc</kbd>.
 
 ## Owners
 
@@ -219,83 +230,85 @@ Each of these is a scope:
 | `component Counter.render` | A `[<Component>]`{fsharp}, with its module and function |
 | `Signal.root` | Any other `Signal.root`{fsharp} |
 
-A scope owns the computeds and effects created in it, and the ones created by their runs. It disposes them when it leaves. It also lists the sources created in it. It does not dispose them.
+A scope owns the computeds and effects created in it, and the computeds and effects that their runs create. The scope disposes them when it is removed.
 
-A node that opens scopes, such as the effect of `Html.each`{fsharp}, shows how many: `opens 1000 scopes`.
+A scope also lists the sources created in it. The scope does not dispose these sources.
 
-Hover or focus a scope to outline the part of the page its bindings write to. Selecting a node expands the tree down to its scope.
+A node that opens scopes, such as the effect of `Html.each`{fsharp}, shows the number of scopes, such as `opens 1000 scopes`.
 
-A scope lists its first 60 child scopes. The button after them lists 200 more. The scope of the selected node is always listed.
+To outline the part of the page that the bindings of a scope write to, hover over the scope or focus it. When you select a node, the tree expands to the scope of that node.
+
+A scope lists its first 60 child scopes. The button after them lists 200 more. The tree always lists the scope of the selected node.
 
 ## Inspector
 
-The inspector shows the selected node:
+The inspector shows these data for the selected node:
 
-- its value. **log** prints the raw value to the console.
-- the element a binding writes to. **log** prints the element.
-- the function, file and line that created it
-- its owner scope
-- **show in graph**, which opens the Graph tab on the node
-- **Why did it run**, or **Why did it change** for a source: the chain from the cause to the node, step by step
-- the update that created it, and the last update that changed or ran it
-- what it depends on, and what uses it
-- its last changes
+- The value of the node. **log** prints the raw value in the console.
+- For a binding, the element that it writes to. **log** prints the element.
+- The function, file and line that created the node.
+- The scope that owns the node.
+- **show in graph**, which opens the Graph tab on the node.
+- **Why did it run**, or **Why did it change** for a source. This is the chain from the cause to the node, step by step.
+- The update that created the node, and the last update that changed it or ran it.
+- The nodes that it depends on, and the nodes that use it.
+- The last changes of the node.
 
-When an update is selected, the chain is the one in that update. Otherwise it is the latest one, and the heading gives its update.
+When an update is selected, the chain comes from that update. Otherwise, the chain comes from the latest update, and the heading shows the number of that update.
 
-When writes or runs of the node were not recorded since, the heading says **Last recorded change**. A note gives how many were not recorded and the value now.
+If the panel did not record some writes or runs of the node after that update, the heading shows **Last recorded change**. A note shows the number of changes that the panel did not record, and the current value.
 
-An update that is no longer kept is marked as dropped.
+When the panel no longer keeps an update, the inspector marks that update as dropped.
 
-For a node that is gone, the inspector gives the update that disposed it and the last step recorded for it.
+For a disposed node, the inspector shows the update that disposed it and the last step that the panel recorded for it.
 
 ## Debug API
 
 `Fable.Ripple` exposes the data behind the panel in the `Debug`{fsharp} module.
 
-Nodes and scopes are identified by an `int` id. A node is a source, a computed or an effect.
+Each node and each scope has an `int` id. A node is a source, a computed or an effect.
 
 In a Release build, every `Debug`{fsharp} function does nothing:
 
 - `Debug.name`{fsharp} returns its argument.
 - `Debug.mute`{fsharp} runs its function.
-- The functions that read return `None`{fsharp}, `-1`, `null` or an empty array.
+- The functions that read data return `None`{fsharp}, `-1`, `null` or an empty array.
 
 ### Debug.enable
 
 **type:** `unit -> unit`{fsharp}
 
-Starts recording. `Devtools.install`{fsharp} calls it. Nodes created before it get no creation site.
+Starts recording. `Devtools.install`{fsharp} calls it. Nodes created before this call have no creation site.
 
 ### Debug.enableWithoutSites
 
 **type:** `unit -> unit`{fsharp}
 
-Starts recording without creation sites. Creating a node is faster. The panel shows no creation sites and infers no names.
+Starts recording without creation sites. Node creation is faster, but the panel shows no creation sites and infers no names.
 
 ### Debug.disable
 
 **type:** `unit -> unit`{fsharp}
 
-Stops recording. The nodes already known keep their names.
+Stops recording. The nodes that Debug already knows keep their names.
 
 ### Debug.isEnabled
 
 **type:** `unit -> bool`{fsharp}
 
-Whether `Debug.enable`{fsharp} was called and `Debug.disable`{fsharp} was not called since.
+Returns `true`{fsharp} when `Debug.enable`{fsharp} was called and `Debug.disable`{fsharp} was not called after it.
 
 ### Debug.setRecording
 
 **type:** `bool -> unit`{fsharp}
 
-Pauses or resumes the recording of updates. The nodes and scopes stay readable. **● Recording** in the panel calls it.
+Pauses or resumes the recording of updates. You can still read the nodes and scopes. **● Recording** in the panel calls this function.
 
 ### Debug.isRecording
 
 **type:** `unit -> bool`{fsharp}
 
-Whether updates are recorded.
+Returns `true`{fsharp} when Debug records updates.
 
 ### Debug.settle
 
@@ -307,15 +320,15 @@ Completes the update in progress. Without it, an update completes at the end of 
 
 **type:** `unit -> unit`{fsharp}
 
-Forgets the recorded updates. The nodes and scopes stay known.
+Forgets the recorded updates. Debug still knows the nodes and scopes.
 
 ### Debug.reset
 
 **type:** `unit -> unit`{fsharp}
 
-Forgets the recorded updates, nodes and scopes. Turns recording and creation sites back on. Handlers given to `Debug.onUpdate`{fsharp} stay registered.
+Forgets the recorded updates, nodes and scopes. Starts recording and creation sites again. The handlers given to `Debug.onUpdate`{fsharp} stay registered.
 
-A node that already exists gets a new id when it is next seen, with no scope.
+A node that already exists gets a new id the next time that Debug sees it. That node has no scope.
 
 ### Debug.name
 
@@ -339,75 +352,75 @@ Names the scope being built. Call it at the top of a component.
 
 **type:** `(unit -> 'a) -> 'a`{fsharp}
 
-Runs a function without recording. The nodes it creates are hidden, and so is everything they do later.
+Runs a function without recording. The nodes that the function creates are hidden. Their later writes and runs are also hidden.
 
 ### Debug.nodes
 
 **type:** `unit -> int[]`{fsharp}
 
-The ids of the live nodes that are not muted.
+Returns the ids of the live nodes that are not muted.
 
 ### Debug.node
 
 **type:** `int -> DebugNode option`{fsharp}
 
-A node as it is now: its kind, label, value, sources, observers, scope, creation site, runs and time. `None`{fsharp} when it was disposed, collected or muted.
+Returns the current state of a node: its kind, label, value, sources, observers, scope, creation site, runs and time. Returns `None`{fsharp} when the node was disposed, collected or muted.
 
 | Field | Value |
 | --- | --- |
 | `Value` | The value last computed. Reading it never runs a computed |
 | `Stale` | `true`{fsharp} for a computed whose sources changed since it last ran |
-| `Missed` | The writes or runs since its last recorded update that were not recorded |
+| `Missed` | The number of writes or runs after its last recorded update that Debug did not record |
 
 ### Debug.idOf
 
 **type:** `'T -> int`{fsharp}
 
-The id of a signal, a source or an effect handle. `-1` for anything else. `-1` while `Debug`{fsharp} is disabled, for a node it has not seen yet.
+Returns the id of a signal, a source or an effect handle. Returns `-1` for other values. While `Debug`{fsharp} is disabled, it also returns `-1` for a node that Debug has not seen.
 
 ### Debug.value
 
 **type:** `int -> obj`{fsharp}
 
-The raw value of a node. `null` for an effect.
+Returns the raw value of a node. Returns `null` for an effect.
 
 ### Debug.scope
 
 **type:** `int -> DebugScope option`{fsharp}
 
-A scope as it is now: its label, list key, parent, the nodes it disposes, the sources created in it, its child scopes, and the node that was running when it opened. `None`{fsharp} when it was disposed or muted.
+Returns the current state of a scope: its label, list key, parent, the nodes that it disposes, the sources created in it, its child scopes, and the node that was running when it opened. Returns `None`{fsharp} when the scope was disposed or muted.
 
 ### Debug.rootScopes
 
 **type:** `unit -> int[]`{fsharp}
 
-The ids of the live scopes with no parent, oldest first.
+Returns the ids of the live scopes that have no parent, oldest first.
 
 ### Debug.updates
 
 **type:** `unit -> DebugUpdate[]`{fsharp}
 
-The recorded updates that have completed, oldest first. An update does not change once it has completed.
+Returns the recorded updates that are complete, oldest first. A complete update does not change.
 
 ### Debug.update
 
 **type:** `int -> DebugUpdate option`{fsharp}
 
-A recorded update. `None`{fsharp} when it is still in progress or was dropped.
+Returns a recorded update. Returns `None`{fsharp} when the update is in progress or was dropped.
 
 ### Debug.onUpdate
 
 **type:** `(DebugUpdate -> unit) -> IDisposable`{fsharp}
 
-Calls a handler with each update once it has completed. Dispose the result to stop.
+Calls a handler with each update when the update is complete. To stop, dispose the result.
 
-A write made by a handler can complete another update. That update is passed to the handlers after the current one. After 100 updates in a row, the handlers are no longer called for that chain and the console shows an error.
+A write in a handler can complete another update. Debug gives that update to the handlers after the current update. After 100 updates in one chain, Debug stops calling the handlers for that chain and shows an error in the console.
 
 ### Debug.why
 
 **type:** `int -> (DebugUpdate * DebugStep list) option`{fsharp}
 
-Why a node last changed or ran: the steps from the cause to the node, oldest first, with their update. A write step gives its location.
+Returns why a node last changed or ran: the steps from the cause to the node, oldest first, with their update. A write step contains its location.
 
 ### Debug.explain
 
@@ -421,15 +434,17 @@ Prints to the console why a signal last changed or ran:
 
 With `Devtools.install`{fsharp} and source maps, locations are F# files and lines.
 
-Needs recording: the panel open, or **While closed** on. While recording is off or paused, it prints so first. When writes or runs were not recorded since, it prints the last recorded change, how many were not recorded, and the value now.
+This function needs recording. Open the panel, or turn on **While closed**. When recording is off or paused, it prints a message first.
+
+When Debug did not record some writes or runs after the last recorded change, it prints that change, the number of changes that Debug did not record, and the current value.
 
 ### Debug.trace
 
 **type:** `'T -> IDisposable`{fsharp}
 
-Prints every change of a signal to the console, with its update and the chain that caused it. A computed recomputed to the same value is not printed. Dispose the result to stop.
+Prints each change of a signal in the console, with its update and the chain that caused it. It does not print a computed that was recomputed to the same value. To stop, dispose the result.
 
-If recording is off when it starts, it prints so. It prints the changes recorded once recording is on.
+When recording is off at the start, it prints a message. It prints the changes that Debug records after recording starts.
 
 ### Debug.exposeGlobal
 
@@ -445,62 +460,62 @@ Exposes the functions of [Console](#console) as `__RIPPLE_DEBUG__` in the browse
 
 **type:** `() => number[]`
 
-The ids of the live nodes.
+Returns the ids of the live nodes.
 
 ### node
 
 **type:** `(id: number) => object`
 
-The node: `kind` (`source`, `computed` or `effect`), `label`, `value`, `sources`, `observers`, `site`, `missed` and more.
+Returns the node: `kind` (`source`, `computed` or `effect`), `label`, `value`, `sources`, `observers`, `site`, `missed` and more.
 
 ### value
 
 **type:** `(id: number) => any`
 
-The raw value of a node.
+Returns the raw value of a node.
 
 ### log
 
 **type:** `(id: number) => void`
 
-Prints the raw value of a node.
+Prints the raw value of a node in the console.
 
 ### explain
 
 **type:** `(idOrName: number | string) => void`
 
-Prints why the node last changed or ran, like `Debug.explain`{fsharp}. It waits until the names of all live nodes are resolved.
+Prints why the node last changed or ran, like `Debug.explain`{fsharp}. It waits until the names of all live nodes are known.
 
-A name explains the first 5 live nodes with that name, and says how many it left out.
+With a name, it explains the first 5 live nodes that have that name, and prints the number of other nodes.
 
 ### trace
 
 **type:** `(idOrName: number | string) => () => void`
 
-Prints every change, like `Debug.trace`{fsharp}. Call the returned function to stop. An id or a name with no live node prints so.
+Prints each change, like `Debug.trace`{fsharp}. To stop, call the returned function. When no live node has that id or name, it prints a message.
 
 ### why
 
 **type:** `(idOrName: number | string) => object | null`
 
-Returns `{ update, trigger, location, jsLocation, steps }`. A name gives the first live node with that name. `null` when nothing is recorded.
+Returns `{ update, trigger, location, jsLocation, steps }`. With a name, it uses the first live node that has that name. Returns `null` when Debug recorded nothing for the node.
 
 Each step has `node`, `label`, `kind` (`write`, `evaluate` or `run`) and `changed`:
 
 - A write or an evaluation has `before` and `after`.
 - A write has `location` and `jsLocation`.
-- A run has `wrote`, what a binding wrote.
+- A run has `wrote`, the value that a binding wrote.
 
-`location` is the F# file and line once its source map has loaded, else the JavaScript location.
+`location` is the F# file and line when its source map is loaded. Otherwise, it is the JavaScript location.
 
 ### updates
 
 **type:** `() => object[]`
 
-The recorded updates.
+Returns the recorded updates.
 
 ### source
 
 **type:** `(id: number) => Promise<string>`
 
-The F# file and line that created the node. Added by `Devtools.install`{fsharp}.
+Returns the F# file and line that created the node. `Devtools.install`{fsharp} adds this function.
