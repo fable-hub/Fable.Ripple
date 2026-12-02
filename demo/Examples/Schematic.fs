@@ -694,181 +694,189 @@ let private drawEdge
 /// `Html.each` keyed by their endpoints, so a change really adds and removes
 /// arrows rather than redrawing the picture.
 let schematic (repaint: Repaint) (nodes: Node list) (edges: unit -> (Node * Node) list) : DomItem =
-    // `untracked` is load-bearing. This runs while `Html.dynamic` is building
-    // the page, so a tracked read here would subscribe the WHOLE example to
-    // whatever the edge list depends on - and a graph whose shape follows a
-    // signal would then rebuild the page it lives on every time it changed.
-    // The Control Flow / Html.switch example shows the same trap.
-    let initialEdges = Signal.untracked edges
+    quiet (fun () ->
+        // `untracked` is load-bearing. This runs while `Html.dynamic` is building
+        // the page, so a tracked read here would subscribe the WHOLE example to
+        // whatever the edge list depends on - and a graph whose shape follows a
+        // signal would then rebuild the page it lives on every time it changed.
+        // The Control Flow / Html.switch example shows the same trap.
+        let initialEdges = Signal.untracked edges
 
-    let placed = place nodes initialEdges
-    let byKey = placed |> List.map (fun p -> p.Node.Key, p) |> Map.ofList
+        let placed = place nodes initialEdges
+        let byKey = placed |> List.map (fun p -> p.Node.Key, p) |> Map.ofList
 
-    // Which counter lights each node up: its own, or its nearest counted parent.
-    let flashSource (p: Placed) =
-        match p.Node.Runs with
-        | Some runs -> Some runs
-        | None ->
-            initialEdges
-            |> List.tryPick (fun (a, b) ->
-                if b.Key = p.Node.Key then
-                    a.Runs
-                else
-                    None
-            )
-
-    (*
-        Where each arrow puts its vertical run.
-
-        Keying it on the source alone makes a fan-OUT tidy - every arrow out of
-        one node branches from the same point - but a fan-IN then arrives at
-        three different depths and looks lopsided, which is what you notice
-        first. Keying it on the target fixes the fan-in and breaks the fan-out.
-
-        So: edges are GROUPED by whichever end they share, and a fan-IN wins the
-        tie. An arrow arriving at a node with several sources is grouped by its
-        target; an arrow leaving a node with several consumers is grouped by its
-        source; anything else by its target.
-
-        The fan-in wins because that is the one you notice. Three arrows landing
-        at three different depths reads as a mistake; three leaving from slightly
-        different points reads as three arrows.
-    *)
-    let outDegree = initialEdges |> List.countBy (fun (a, _) -> a.Key) |> Map.ofList
-    let inDegree = initialEdges |> List.countBy (fun (_, b) -> b.Key) |> Map.ofList
-
-    let groupOf (fromKey: int) (toKey: int) =
-        let fansIn = Map.tryFind toKey inDegree |> Option.exists (fun n -> n > 1)
-        let fansOut = Map.tryFind fromKey outDegree |> Option.exists (fun n -> n > 1)
-
-        if fansIn then
-            1, toKey
-        elif fansOut then
-            0, fromKey
-        else
-            1, toKey
-
-    let rowOf key =
-        Map.tryFind key byKey |> Option.map (fun p -> p.Row) |> Option.defaultValue 0.0
-
-    let colOf key =
-        Map.tryFind key byKey |> Option.map (fun p -> p.Col) |> Option.defaultValue 0
-
-    // Lanes are allocated PER GAP. Two groups landing in the same column gap
-    // cover the same rows, so giving them both the fan-in position draws one on
-    // top of the other - which is what `signal { }` against `map2` did: two
-    // sources, two consumers, and a single bracket where there should be two.
-    //
-    // Within a gap the groups are ordered fan-outs first, then by source row, so
-    // a group that branches sits nearer its source and one that converges sits
-    // nearer its target.
-    let lanesByGap =
-        initialEdges
-        |> List.map (fun (a, b) -> colOf b.Key, groupOf a.Key b.Key)
-        |> List.distinct
-        |> List.groupBy fst
-        |> List.map (fun (gap, gs) ->
-            let ordered =
-                gs
-                |> List.map snd
-                |> List.sortBy (fun g ->
-                    let rows =
-                        initialEdges
-                        |> List.filter (fun (a, b) -> groupOf a.Key b.Key = g)
-                        |> List.map (fun (a, _) -> rowOf a.Key)
-
-                    fst g, List.average rows
+        // Which counter lights each node up: its own, or its nearest counted parent.
+        let flashSource (p: Placed) =
+            match p.Node.Runs with
+            | Some runs -> Some runs
+            | None ->
+                initialEdges
+                |> List.tryPick (fun (a, b) ->
+                    if b.Key = p.Node.Key then
+                        a.Runs
+                    else
+                        None
                 )
 
-            gap, ordered
-        )
-        |> Map.ofList
+        (*
+            Where each arrow puts its vertical run.
 
-    // The usable span of a gap: far enough from the source for the arrow to
-    // leave its box, far enough from the target for the corner and the 9px
-    // arrowhead. A lone group sits by whichever end its kind belongs to.
-    let laneNear, laneFar = 0.30, 0.62
+            Keying it on the source alone makes a fan-OUT tidy - every arrow out of
+            one node branches from the same point - but a fan-IN then arrives at
+            three different depths and looks lopsided, which is what you notice
+            first. Keying it on the target fixes the fan-in and breaks the fan-out.
 
-    let laneOf (fromKey: int) (toKey: int) =
-        let group = groupOf fromKey toKey
-        let peers = Map.tryFind (colOf toKey) lanesByGap |> Option.defaultValue [ group ]
+            So: edges are GROUPED by whichever end they share, and a fan-IN wins the
+            tie. An arrow arriving at a node with several sources is grouped by its
+            target; an arrow leaving a node with several consumers is grouped by its
+            source; anything else by its target.
 
-        match List.tryFindIndex (fun g -> g = group) peers with
-        | Some i when peers.Length > 1 ->
-            laneNear + (laneFar - laneNear) * float i / float (peers.Length - 1)
-        | _ ->
-            if fst group = 0 then
-                laneNear + 0.04
+            The fan-in wins because that is the one you notice. Three arrows landing
+            at three different depths reads as a mistake; three leaving from slightly
+            different points reads as three arrows.
+        *)
+        let outDegree = initialEdges |> List.countBy (fun (a, _) -> a.Key) |> Map.ofList
+        let inDegree = initialEdges |> List.countBy (fun (_, b) -> b.Key) |> Map.ofList
+
+        let groupOf (fromKey: int) (toKey: int) =
+            let fansIn = Map.tryFind toKey inDegree |> Option.exists (fun n -> n > 1)
+            let fansOut = Map.tryFind fromKey outDegree |> Option.exists (fun n -> n > 1)
+
+            if fansIn then
+                1, toKey
+            elif fansOut then
+                0, fromKey
             else
-                0.58
+                1, toKey
 
-    let width =
-        padX * 2.0
-        + (placed |> List.map (fun p -> float p.Col) |> List.max) * colW
-        + boxW
+        let rowOf key =
+            Map.tryFind key byKey |> Option.map (fun p -> p.Row) |> Option.defaultValue 0.0
 
-    let height =
-        padY * 2.0 + (placed |> List.map (fun p -> p.Row) |> List.max) * rowH + boxH
+        let colOf key =
+            Map.tryFind key byKey |> Option.map (fun p -> p.Col) |> Option.defaultValue 0
 
-    Html.figure
-        [
-            attr.className "sch-figure"
+        // Lanes are allocated PER GAP. Two groups landing in the same column gap
+        // cover the same rows, so giving them both the fan-in position draws one on
+        // top of the other - which is what `signal { }` against `map2` did: two
+        // sources, two consumers, and a single bracket where there should be two.
+        //
+        // Within a gap the groups are ordered fan-outs first, then by source row, so
+        // a group that branches sits nearer its source and one that converges sits
+        // nearer its target.
+        let lanesByGap =
+            initialEdges
+            |> List.map (fun (a, b) -> colOf b.Key, groupOf a.Key b.Key)
+            |> List.distinct
+            |> List.groupBy fst
+            |> List.map (fun (gap, gs) ->
+                let ordered =
+                    gs
+                    |> List.map snd
+                    |> List.sortBy (fun g ->
+                        let rows =
+                            initialEdges
+                            |> List.filter (fun (a, b) -> groupOf a.Key b.Key = g)
+                            |> List.map (fun (a, _) -> rowOf a.Key)
 
-            // The frame is a wrapper, not the `svg` itself: an `svg` is sized by
-            // its own `width`, so it cannot stretch to the panel without scaling
-            // the drawing up with it. The div stretches; the drawing keeps its
-            // natural size.
-            Html.div
-                [
-                    attr.className "sch-frame"
+                        fst g, List.average rows
+                    )
 
-                    Svg.svg
-                        [
-                            attr.className "schematic"
-                            svgAttr.viewBox (sprintf "0 0 %f %f" width height)
-                            svgAttr.custom ("width", string width)
+                gap, ordered
+            )
+            |> Map.ofList
 
-                            Svg.defs
-                                [
-                                    Svg.elem
-                                        "marker"
-                                        [
-                                            svgAttr.custom ("id", "sch-arrow")
-                                            svgAttr.custom ("viewBox", "0 0 10 10")
-                                            // refX at the tip, so the arrowhead POINT lands on
-                                            // the path's end rather than overshooting it by
-                                            // however wide the marker happens to be.
-                                            svgAttr.custom ("refX", "10")
-                                            svgAttr.custom ("refY", "5")
-                                            svgAttr.custom ("markerUnits", "userSpaceOnUse")
-                                            svgAttr.custom ("markerWidth", "9")
-                                            svgAttr.custom ("markerHeight", "9")
-                                            svgAttr.custom ("orient", "auto-start-reverse")
-                                            Svg.path
-                                                [ svgAttr.custom ("d", "M 0 0 L 10 5 L 0 10 z") ]
-                                        ]
-                                ]
+        // The usable span of a gap: far enough from the source for the arrow to
+        // leave its box, far enough from the target for the corner and the 9px
+        // arrowhead. A lone group sits by whichever end its kind belongs to.
+        let laneNear, laneFar = 0.30, 0.62
 
-                            // Edges first, so the boxes sit on top of the arrowheads.
-                            Svg.g
-                                [
-                                    Html.each (
-                                        (fun () ->
-                                            edges ()
-                                            |> List.map (fun (a, b) -> a.Key, b.Key)
-                                            |> List.toArray
-                                        ),
-                                        (fun (a, b) -> string a + "->" + string b),
-                                        (drawEdge repaint byKey laneOf)
-                                    )
-                                ]
+        let laneOf (fromKey: int) (toKey: int) =
+            let group = groupOf fromKey toKey
+            let peers = Map.tryFind (colOf toKey) lanesByGap |> Option.defaultValue [ group ]
 
-                            Html.fragment (
-                                placed |> List.map (fun p -> drawNode repaint (flashSource p) p)
-                            )
-                        ]
-                ]
-        ]
+            match List.tryFindIndex (fun g -> g = group) peers with
+            | Some i when peers.Length > 1 ->
+                laneNear + (laneFar - laneNear) * float i / float (peers.Length - 1)
+            | _ ->
+                if fst group = 0 then
+                    laneNear + 0.04
+                else
+                    0.58
+
+        let width =
+            padX * 2.0
+            + (placed |> List.map (fun p -> float p.Col) |> List.max) * colW
+            + boxW
+
+        let height =
+            padY * 2.0 + (placed |> List.map (fun p -> p.Row) |> List.max) * rowH + boxH
+
+        Html.figure
+            [
+                attr.className "sch-figure"
+
+                // The frame is a wrapper, not the `svg` itself: an `svg` is sized by
+                // its own `width`, so it cannot stretch to the panel without scaling
+                // the drawing up with it. The div stretches; the drawing keeps its
+                // natural size.
+                Html.div
+                    [
+                        attr.className "sch-frame"
+
+                        Svg.svg
+                            [
+                                attr.className "schematic"
+                                svgAttr.viewBox (sprintf "0 0 %f %f" width height)
+                                svgAttr.custom ("width", string width)
+
+                                Svg.defs
+                                    [
+                                        Svg.elem
+                                            "marker"
+                                            [
+                                                svgAttr.custom ("id", "sch-arrow")
+                                                svgAttr.custom ("viewBox", "0 0 10 10")
+                                                // refX at the tip, so the arrowhead POINT lands on
+                                                // the path's end rather than overshooting it by
+                                                // however wide the marker happens to be.
+                                                svgAttr.custom ("refX", "10")
+                                                svgAttr.custom ("refY", "5")
+                                                svgAttr.custom ("markerUnits", "userSpaceOnUse")
+                                                svgAttr.custom ("markerWidth", "9")
+                                                svgAttr.custom ("markerHeight", "9")
+                                                svgAttr.custom ("orient", "auto-start-reverse")
+                                                Svg.path
+                                                    [
+                                                        svgAttr.custom (
+                                                            "d",
+                                                            "M 0 0 L 10 5 L 0 10 z"
+                                                        )
+                                                    ]
+                                            ]
+                                    ]
+
+                                // Edges first, so the boxes sit on top of the arrowheads.
+                                Svg.g
+                                    [
+                                        Html.each (
+                                            (fun () ->
+                                                edges ()
+                                                |> List.map (fun (a, b) -> a.Key, b.Key)
+                                                |> List.toArray
+                                            ),
+                                            (fun (a, b) -> string a + "->" + string b),
+                                            (drawEdge repaint byKey laneOf)
+                                        )
+                                    ]
+
+                                Html.fragment (
+                                    placed
+                                    |> List.map (fun p -> drawNode repaint (flashSource p) p)
+                                )
+                            ]
+                    ]
+            ]
+    )
 
 /// Draw a graph whose shape never changes - the usual case.
 ///
@@ -877,21 +885,23 @@ let schematic (repaint: Repaint) (nodes: Node list) (edges: unit -> (Node * Node
 ///
 ///     graph repaint [ src ==> mapped; mapped ==> readerA; mapped ==> readerB ]
 let graph (repaint: Repaint) (edges: (Node * Node) list) : DomItem =
-    let seen = System.Collections.Generic.HashSet<int>()
+    quiet (fun () ->
+        let seen = System.Collections.Generic.HashSet<int>()
 
-    let nodes =
-        [
-            for a, b in edges do
-                for n in
-                    [
-                        a
-                        b
-                    ] do
-                    if seen.Add n.Key then
-                        n
-        ]
+        let nodes =
+            [
+                for a, b in edges do
+                    for n in
+                        [
+                            a
+                            b
+                        ] do
+                        if seen.Add n.Key then
+                            n
+            ]
 
-    schematic repaint nodes (fun () -> edges)
+        schematic repaint nodes (fun () -> edges)
+    )
 
 /// A legend, so the shapes are readable without reading this file.
 let legend: DomItem =

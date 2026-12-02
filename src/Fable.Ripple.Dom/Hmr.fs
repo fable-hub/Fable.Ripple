@@ -21,6 +21,20 @@ module Hmr =
 
         url + "#" + name
 
+#if DEBUG
+    let private componentName (k: string) =
+        let hash = k.LastIndexOf '#'
+        let path = k.Substring(0, hash)
+        let file = path.Substring(path.LastIndexOf '/' + 1)
+
+        let file =
+            match file.IndexOf '.' with
+            | -1 -> file
+            | dot -> file.Substring(0, dot)
+
+        file + "." + k.Substring(hash + 1)
+#endif
+
     /// On globalThis, not in this module: this module can itself be hot-replaced.
     [<Emit("(globalThis.__RIPPLE_HMR__ || (globalThis.__RIPPLE_HMR__ = new Map()))")>]
     let private store: Dictionary<string, Var<obj>> = jsNative
@@ -80,6 +94,19 @@ module Hmr =
     /// a fresh Var rather than throwing.
     let adopt (name: string) (create: unit -> Var<'T>) : Var<'T> =
         frame.Seen.Add name |> ignore
+
+#if DEBUG
+        let create () =
+            let fresh = create ()
+
+            if Fable.Ripple.Internal.Diagnostics.enabled then
+                let info = Fable.Ripple.Internal.Diagnostics.infoOf (unbox fresh)
+
+                if isNull info.Name then
+                    info.Name <- name
+
+            fresh
+#endif
 
         let bag =
             match stash.TryGetValue frame.Path with
@@ -209,6 +236,13 @@ module Hmr =
         else
 
             let build (f: obj) =
+#if DEBUG
+                if Fable.Ripple.Internal.Diagnostics.enabled then
+                    Fable.Ripple.Internal.Diagnostics.describeScope
+                        "component"
+                        (box (componentName k))
+#endif
+
                 Signal.root (fun () ->
                     let saved = enter path
                     let item = Signal.untracked (fun () -> applyArgs f args)

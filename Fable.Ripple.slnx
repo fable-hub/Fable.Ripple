@@ -12,6 +12,7 @@
     <Project Path="src/Fable.Ripple/Fable.Ripple.fsproj" />
     <Project Path="src/Fable.Ripple.Dom/Fable.Ripple.Dom.fsproj" />
     <Project Path="src/Fable.Ripple.Dom.Test/Fable.Ripple.Dom.Test.fsproj" />
+    <Project Path="src/Fable.Ripple.Devtools/Fable.Ripple.Devtools.fsproj" />
     <Project Path="src/Fable.UrlParser/Fable.UrlParser.fsproj" />
     <Project Path="src/Fable.Ripple.Form/Fable.Ripple.Form.fsproj" />
     <Project Path="src/Fable.Ripple.Form.Plain/Fable.Ripple.Form.Plain.fsproj" />

@@ -14,6 +14,7 @@ let private packages =
         Workspace.src.``Fable.Ripple``.``.``
         Workspace.src.``Fable.Ripple.Plugin``.``.``
         Workspace.src.``Fable.Ripple.Dom``.``.``
+        Workspace.src.``Fable.Ripple.Devtools``.``.``
         Workspace.src.``Fable.Ripple.Dom.Test``.``.``
         Workspace.src.``Fable.UrlParser``.``.``
         Workspace.src.``Fable.Ripple.Form``.``.``

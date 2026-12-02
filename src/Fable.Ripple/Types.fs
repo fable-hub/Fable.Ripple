@@ -43,12 +43,21 @@ type Var<'T> internal (initial: 'T, compute: (unit -> 'T) voption, equals: 'T ->
                 invalidOp "Cannot write to a computed signal."
 
             if not (equals value v) then
+#if DEBUG
+                if Diagnostics.enabled then
+                    Diagnostics.write this (box value) (box v)
+#endif
+
                 value <- v
                 Scheduler.notifyChange this
 
     /// Set the value (same as the `Value` setter).
     member this.Set(v: 'T) = this.Value <- v
 
+#if DEBUG
+    member internal _.Current: obj = box value
+
+#endif
     /// Read the current value without registering a dependency.
     member this.Peek() : 'T =
         Tracking.updateIfNecessary this

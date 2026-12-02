@@ -6,6 +6,7 @@ open type Glutinum.Web.Exports
 open Fable.Core
 open Fable.Core.JsInterop
 open Fable.Ripple
+open Fable.Ripple.Internal
 
 /// Runtime-distinct marker so `Html.none` stays separable under `[<Erase>]`
 /// (a nullary case would erase to null and collide with the function/Node dispatch).
@@ -239,19 +240,29 @@ module Base =
     /// Reactive attribute driven by an auto-tracked callback. The DOM is written
     /// only when the callback's result differs from the last value written.
     let bindAttribute (name: string) (callback: unit -> string) : DomItem =
+#if DEBUG
+        let site = Diagnostics.captureSite ()
+#endif
         Apply(fun element ->
             if Recording.active then
                 Recording.dynamic <- true
             else
                 let mutable prev: string = null
 
-                Signal.autorun (fun () ->
-                    let v = callback ()
+#if DEBUG
+                Diagnostics.originNext site
+#endif
+                Binding.autorunOn
+                    "attr"
+                    name
+                    element
+                    (fun () ->
+                        let v = callback ()
 
-                    if not (obj.ReferenceEquals(v, prev)) then
-                        prev <- v
-                        element.setAttribute (name, v)
-                )
+                        if not (obj.ReferenceEquals(v, prev)) then
+                            prev <- v
+                            element.setAttribute (name, v)
+                    )
 
         )
 
@@ -266,6 +277,9 @@ module Base =
     /// Reactive number-valued attribute. The DOM is written only when the number
     /// differs from the last one written.
     let bindNumberAttribute (name: string) (callback: unit -> float) : DomItem =
+#if DEBUG
+        let site = Diagnostics.captureSite ()
+#endif
         Apply(fun element ->
             if Recording.active then
                 Recording.dynamic <- true
@@ -273,13 +287,20 @@ module Base =
                 // `nan <> nan`, so the first run always writes.
                 let mutable prev = nan
 
-                Signal.autorun (fun () ->
-                    let v = callback ()
+#if DEBUG
+                Diagnostics.originNext site
+#endif
+                Binding.autorunOn
+                    "attr"
+                    name
+                    element
+                    (fun () ->
+                        let v = callback ()
 
-                    if v <> prev then
-                        prev <- v
-                        element.setAttribute (name, string v)
-                )
+                        if v <> prev then
+                            prev <- v
+                            element.setAttribute (name, string v)
+                    )
 
         )
 
@@ -300,6 +321,9 @@ module Base =
     /// Reactive inline style property driven by an auto-tracked callback. The DOM is
     /// written only when the callback's result differs from the last value written.
     let bindStyleProperty (name: string) (callback: unit -> string) : DomItem =
+#if DEBUG
+        let site = Diagnostics.captureSite ()
+#endif
         Apply(fun element ->
             if Recording.active then
                 Recording.dynamic <- true
@@ -307,13 +331,20 @@ module Base =
                 let style = (element :?> HTMLElement).style
                 let mutable prev: string = null
 
-                Signal.autorun (fun () ->
-                    let v = callback ()
+#if DEBUG
+                Diagnostics.originNext site
+#endif
+                Binding.autorunOn
+                    "style"
+                    name
+                    element
+                    (fun () ->
+                        let v = callback ()
 
-                    if not (obj.ReferenceEquals(v, prev)) then
-                        prev <- v
-                        style.setProperty (name, Some v)
-                )
+                        if not (obj.ReferenceEquals(v, prev)) then
+                            prev <- v
+                            style.setProperty (name, Some v)
+                    )
 
         )
 
@@ -337,6 +368,9 @@ module Base =
 
     /// Reactive present/absent boolean attribute driven by a callback.
     let bindBooleanAttribute (name: string) (callback: unit -> bool) : DomItem =
+#if DEBUG
+        let site = Diagnostics.captureSite ()
+#endif
         Apply(fun element ->
             if Recording.active then
                 Recording.dynamic <- true
@@ -344,14 +378,21 @@ module Base =
                 let mutable prev = false
                 let mutable first = true
 
-                Signal.autorun (fun () ->
-                    let v = callback ()
+#if DEBUG
+                Diagnostics.originNext site
+#endif
+                Binding.autorunOn
+                    "attr"
+                    name
+                    element
+                    (fun () ->
+                        let v = callback ()
 
-                    if first || v <> prev then
-                        first <- false
-                        prev <- v
-                        setFlag element name v
-                )
+                        if first || v <> prev then
+                            first <- false
+                            prev <- v
+                            setFlag element name v
+                    )
 
         )
 
@@ -370,6 +411,9 @@ module Base =
 
     /// Reactive property driven by an auto-tracked callback.
     let bindProperty (name: string) (callback: unit -> 'a) : DomItem =
+#if DEBUG
+        let site = Diagnostics.captureSite ()
+#endif
         Apply(fun element ->
             if Recording.active then
                 Recording.dynamic <- true
@@ -377,14 +421,21 @@ module Base =
                 let mutable prev: obj = null
                 let mutable first = true
 
-                Signal.autorun (fun () ->
-                    let v = box (callback ())
+#if DEBUG
+                Diagnostics.originNext site
+#endif
+                Binding.autorunOn
+                    "prop"
+                    name
+                    element
+                    (fun () ->
+                        let v = box (callback ())
 
-                    if first || not (obj.ReferenceEquals(v, prev)) then
-                        first <- false
-                        prev <- v
-                        element?(name) <- v
-                )
+                        if first || not (obj.ReferenceEquals(v, prev)) then
+                            first <- false
+                            prev <- v
+                            element?(name) <- v
+                    )
 
         )
 
@@ -399,6 +450,25 @@ module Base =
     let listen (element: Node) (name: string) (handler: Event -> unit) =
         let context = Signal.context ()
 
+#if DEBUG
+        let run (event: Event) =
+            if isNull context then
+                Signal.batch (fun () -> handler event)
+            else
+                Signal.withContext context (fun () -> Signal.batch (fun () -> handler event))
+
+        element.addEventListener (
+            name,
+            Some(fun event ->
+                if Diagnostics.enabled && Diagnostics.recording then
+                    Diagnostics.duringEvent
+                        (fun () -> name + " on " + DomDescription.describeTarget (box element))
+                        (fun () -> run event)
+                else
+                    run event
+            )
+        )
+#else
         element.addEventListener (
             name,
             Some(fun event ->
@@ -408,6 +478,15 @@ module Base =
                     Signal.withContext context (fun () -> Signal.batch (fun () -> handler event))
             )
         )
+#endif
+
+#if DEBUG
+    let internal listenWriting (site: obj) (element: Node) (name: string) (handler: Event -> unit) =
+        listen element name (fun event -> Diagnostics.writingFrom site (fun () -> handler event))
+#else
+    let inline internal listenWriting (element: Node) (name: string) (handler: Event -> unit) =
+        listen element name handler
+#endif
 
     let onEvent (name: string) (handler: 'e -> unit) : DomItem =
         Apply(fun element ->
@@ -491,29 +570,39 @@ module Base =
         /// Diff `collect`'s token set against the one this binding last applied, toggling
         /// only what changed - tokens this binding never added are never touched.
         let inline private bindSet ([<InlineIfLambda>] collect: JS.Set<string> -> unit) : DomItem =
+#if DEBUG
+            let site = Diagnostics.captureSite ()
+#endif
             Apply(fun element ->
                 if Recording.active then
                     Recording.dynamic <- true
                 else
                     let applied = JS.Constructors.Set.Create<string>()
 
-                    Signal.autorun (fun () ->
-                        let next = JS.Constructors.Set.Create<string>()
-                        collect next
+#if DEBUG
+                    Diagnostics.originNext site
+#endif
+                    Binding.autorunOn
+                        "classList"
+                        ""
+                        element
+                        (fun () ->
+                            let next = JS.Constructors.Set.Create<string>()
+                            collect next
 
-                        applied.forEach (fun token _ _ ->
-                            if not (next.has token) then
-                                element.classList.remove token
+                            applied.forEach (fun token _ _ ->
+                                if not (next.has token) then
+                                    element.classList.remove token
+                            )
+
+                            next.forEach (fun token _ _ ->
+                                if not (applied.has token) then
+                                    element.classList.add token
+                            )
+
+                            applied.clear ()
+                            next.forEach (fun token _ _ -> applied.add token |> ignore)
                         )
-
-                        next.forEach (fun token _ _ ->
-                            if not (applied.has token) then
-                                element.classList.add token
-                        )
-
-                        applied.clear ()
-                        next.forEach (fun token _ _ -> applied.add token |> ignore)
-                    )
 
             )
 
@@ -532,6 +621,9 @@ module Base =
 
         /// Toggle a single class token by a reactive flag.
         let bindToggle (name: string) (callback: unit -> bool) : DomItem =
+#if DEBUG
+            let site = Diagnostics.captureSite ()
+#endif
             Apply(fun element ->
                 if Recording.active then
                     Recording.dynamic <- true
@@ -539,13 +631,20 @@ module Base =
                     let mutable prev = false
                     let mutable first = true
 
-                    Signal.autorun (fun () ->
-                        let v = callback ()
+#if DEBUG
+                    Diagnostics.originNext site
+#endif
+                    Binding.autorunOn
+                        "class"
+                        name
+                        element
+                        (fun () ->
+                            let v = callback ()
 
-                        if first || v <> prev then
-                            first <- false
-                            prev <- v
-                            setToken element v name
-                    )
+                            if first || v <> prev then
+                                first <- false
+                                prev <- v
+                                setToken element v name
+                        )
 
             )

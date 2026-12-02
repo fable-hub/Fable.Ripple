@@ -155,18 +155,38 @@ type attr =
     *)
     /// Two-way text binding: input follows the var, typing writes back.
     static member bindValue(c: Var<string>) : DomItem =
+#if DEBUG
+        let site = Fable.Ripple.Internal.Diagnostics.captureSiteAlways ()
+#endif
         Apply(fun e ->
             let inp = e :?> HTMLInputElement
-            Signal.autorun (fun () -> inp.value <- c.Value)
-            listen e "input" (fun _ -> c.Value <- inp.value)
+#if DEBUG
+            Fable.Ripple.Internal.Diagnostics.originNext site
+#endif
+            Binding.autorunOn "prop" "value" inp (fun () -> inp.value <- c.Value)
+#if DEBUG
+            listenWriting site e "input" (fun _ -> c.Value <- inp.value)
+#else
+            listenWriting e "input" (fun _ -> c.Value <- inp.value)
+#endif
         )
 
     /// Two-way checkbox binding.
     static member bindChecked(c: Var<bool>) : DomItem =
+#if DEBUG
+        let site = Fable.Ripple.Internal.Diagnostics.captureSiteAlways ()
+#endif
         Apply(fun e ->
             let inp = e :?> HTMLInputElement
-            Signal.autorun (fun () -> inp.``checked`` <- c.Value)
-            listen e "change" (fun _ -> c.Value <- inp.``checked``)
+#if DEBUG
+            Fable.Ripple.Internal.Diagnostics.originNext site
+#endif
+            Binding.autorunOn "prop" "checked" inp (fun () -> inp.``checked`` <- c.Value)
+#if DEBUG
+            listenWriting site e "change" (fun _ -> c.Value <- inp.``checked``)
+#else
+            listenWriting e "change" (fun _ -> c.Value <- inp.``checked``)
+#endif
         )
 
     (*
@@ -351,6 +371,7 @@ type attr =
     /// Arbitrary attribute (static or reactive), for anything without a named
     /// member above - `aria-*` state, `data-*`, or a bleeding-edge attribute.
     static member custom(name: string, v: string) : DomItem = attribute name v
+
     static member custom(name: string, c: Signal<string>) : DomItem = bindAttributeSignal name c
     static member custom(name: string, f: unit -> string) : DomItem = bindAttribute name f
 

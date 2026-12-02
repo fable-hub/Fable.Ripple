@@ -13,13 +13,17 @@
         <Compile Include="../../src/Fable.UrlParser/UrlCodec.fs" />
         <Compile Include="../../src/Fable.Ripple/Internal/KeyMap.fs" />
         <Compile Include="../../src/Fable.Ripple/ReactiveNode.fs" />
+        <Compile Include="../../src/Fable.Ripple/DebugTypes.fs" />
+        <Compile Include="../../src/Fable.Ripple/Internal/Diagnostics.fs" />
         <Compile Include="../../src/Fable.Ripple/Internal/Graph.fs" />
         <Compile Include="../../src/Fable.Ripple/Internal/Tracking.fs" />
         <Compile Include="../../src/Fable.Ripple/Internal/Scheduler.fs" />
         <Compile Include="../../src/Fable.Ripple/Internal/Scope.fs" />
         <Compile Include="../../src/Fable.Ripple/Types.fs" />
         <Compile Include="../../src/Fable.Ripple/Api.fs" />
+        <Compile Include="../../src/Fable.Ripple/Debug.fs" />
         <Compile Include="../../src/Fable.Ripple/Builder.fs" />
+        <Compile Include="../../src/Fable.Ripple.Dom/DomDescription.fs" />
         <Compile Include="../../src/Fable.Ripple.Dom/Base.fs" />
         <Compile Include="../../src/Fable.Ripple.Dom/Dom.fs" />
         <Compile Include="../../src/Fable.Ripple.Dom/Template.fs" />

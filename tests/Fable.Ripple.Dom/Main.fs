@@ -275,6 +275,9 @@ let main _ =
                 ControlFlow.tests
                 Lists.tests
                 Bindings.tests
+#if DEBUG
+                Debug.tests
+#endif
             ]
         )
 

@@ -4,6 +4,7 @@ open Fable.Ripple
 open Fable.Ripple.Dom
 
 // 7GUIs #1 - Counter: a value and a button that increments it.
+[<Component>]
 let render () =
     let count = Var.create 0
 

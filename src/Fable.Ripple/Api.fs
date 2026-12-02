@@ -18,7 +18,14 @@ module Var =
     /// let name = Var.createWith (fun a b -> System.String.Equals(a, b, System.StringComparison.OrdinalIgnoreCase)) "ada"
     /// </code></example>
     let createWith (equals: 'T -> 'T -> bool) (initial: 'T) : Var<'T> =
-        Var<'T>(initial, ValueNone, equals)
+        let v = Var<'T>(initial, ValueNone, equals)
+
+#if DEBUG
+        if Diagnostics.enabled then
+            Diagnostics.created v DebugNodeKind.Source (box (fun () -> v.Current))
+#endif
+
+        v
 
     /// <summary>Create a writable source (structural equality).</summary>
     /// <example><code lang="fsharp">
@@ -78,6 +85,14 @@ type internal Selector<'k>(source: Signal<'k>) =
 
     member private this.Notify(i: int) =
         if this.Live i then
+#if DEBUG
+            if Diagnostics.enabled && Diagnostics.recording then
+                Tracking.observer ()
+                |> ValueOption.iter (fun cause ->
+                    Diagnostics.dirtied (unbox (Selector<'k>.At(entries, i))) cause
+                )
+#endif
+
             Scheduler.markDirty (unbox (Selector<'k>.At(entries, i)))
 
     member this.Update() =
@@ -139,12 +154,24 @@ module Signal =
     /// A signal that never changes.
     let constant (value: 'T) : Signal<'T> =
         let v = Var<'T>(value, ValueSome(fun () -> value), defaultEquals)
+
+#if DEBUG
+        if Diagnostics.enabled then
+            Diagnostics.created v DebugNodeKind.Computed (box (fun () -> v.Current))
+#endif
+
         Scope.register v
         v :> Signal<'T>
 
     /// Create a cached derived signal with a custom cutoff equality.
     let computedWith (equals: 'T -> 'T -> bool) (f: unit -> 'T) : Signal<'T> =
         let v = Var<'T>(Unchecked.defaultof<'T>, ValueSome f, equals)
+
+#if DEBUG
+        if Diagnostics.enabled then
+            Diagnostics.created v DebugNodeKind.Computed (box (fun () -> v.Current))
+#endif
+
         Scope.register v
         v :> Signal<'T>
 
@@ -193,7 +220,20 @@ module Signal =
     /// lives as long as the enclosing scope; there is no handle to dispose it earlier.
     /// A body that reads no signal on its first run is not kept.
     let autorun (fn: unit -> unit) : unit =
+#if DEBUG
+        let binding, target = Diagnostics.takeBinding ()
+#endif
+
         let eff = new Effect(fn)
+
+#if DEBUG
+        if Diagnostics.enabled then
+            Diagnostics.created eff DebugNodeKind.Effect null
+
+            if not (isNull binding) then
+                Diagnostics.attachBinding eff binding target
+#endif
+
         Tracking.updateIfNecessary eff
 
         if
@@ -202,10 +242,20 @@ module Signal =
             || NodeFlags.has NodeFlags.HasOwned eff.Flags
         then
             Scope.register eff
+#if DEBUG
+        elif Diagnostics.enabled then
+            Diagnostics.discard eff
+#endif
 
     /// Run `fn` now and re-run it whenever a signal it reads changes.
     let effect (fn: unit -> unit) : IDisposable =
         let eff = new Effect(fn)
+
+#if DEBUG
+        if Diagnostics.enabled then
+            Diagnostics.created eff DebugNodeKind.Effect null
+#endif
+
         Scope.register eff
         Tracking.updateIfNecessary eff
         eff

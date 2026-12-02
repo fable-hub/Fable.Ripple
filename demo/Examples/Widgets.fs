@@ -33,11 +33,15 @@ type Probe(label: string) =
 /// that moment - would otherwise register the read, making the whole component
 /// depend on its repaint token and rebuild itself on the next bump.
 type Repaint() =
-    let tick = Var.create 0
+    let tick = Debug.mute (fun () -> Var.create 0)
 
     member _.Now() = tick.Value <- tick.Peek() + 1
     /// Read inside a binding to make it re-run when `Now` is called.
     member _.Track() = tick.Value |> ignore
+
+/// Keep the demo's own instrumentation out of the devtools.
+let quiet (build: unit -> DomItem) : DomItem =
+    Apply(fun element -> Debug.mute (fun () -> Base.applyItems element [ build () ]))
 
 /// Bump `repaint` whenever any signal `outputs` reads changes.
 ///
@@ -47,9 +51,11 @@ type Repaint() =
 /// the computations being measured and therefore runs after them, so the counts
 /// it publishes are the final ones rather than the ones from a moment ago.
 let repaintAfter (repaint: Repaint) (outputs: unit -> unit) =
-    Signal.effect (fun () ->
-        outputs ()
-        repaint.Now()
+    Debug.mute (fun () ->
+        Signal.effect (fun () ->
+            outputs ()
+            repaint.Now()
+        )
     )
     |> ignore
 
@@ -76,11 +82,13 @@ let private chip (repaint: Repaint) (p: Probe) : DomItem =
 
 /// A row of run counters.
 let probes (repaint: Repaint) (ps: Probe list) : DomItem =
-    Html.div
-        [
-            attr.className "probes"
-            Html.fragment (ps |> List.map (chip repaint))
-        ]
+    quiet (fun () ->
+        Html.div
+            [
+                attr.className "probes"
+                Html.fragment (ps |> List.map (chip repaint))
+            ]
+    )
 
 /// A binding that reads a source and renders nothing.
 ///
@@ -96,10 +104,12 @@ let probes (repaint: Repaint) (ps: Probe list) : DomItem =
 /// It reads only the source, deliberately. A repaint token in here would give
 /// it a second reason to re-run and the count would stop meaning "this changed".
 let readerOf (probe: Probe) (read: unit -> unit) : DomItem =
-    Html.text (fun () ->
-        probe.Hit()
-        read ()
-        ""
+    quiet (fun () ->
+        Html.text (fun () ->
+            probe.Hit()
+            read ()
+            ""
+        )
     )
 
 /// The common case: hand over the `Var` or `Signal` itself.
@@ -108,22 +118,24 @@ let reader (probe: Probe) (s: Signal<'a>) : DomItem =
 
 /// A single labelled number, for readouts that are not run counts.
 let readout (label: string) (value: unit -> string) : DomItem =
-    Html.div
-        [
-            attr.className "probe"
+    quiet (fun () ->
+        Html.div
+            [
+                attr.className "probe"
 
-            Html.span
-                [
-                    attr.className "probe-label"
-                    Html.text label
-                ]
+                Html.span
+                    [
+                        attr.className "probe-label"
+                        Html.text label
+                    ]
 
-            Html.span
-                [
-                    attr.className "probe-count"
-                    Html.text value
-                ]
-        ]
+                Html.span
+                    [
+                        attr.className "probe-count"
+                        Html.text value
+                    ]
+            ]
+    )
 
 /// A readout that does NOT subscribe to what it shows: it refreshes off the
 /// repaint token instead. Use it wherever the page prints `Signal.observerCount`
@@ -131,12 +143,14 @@ let readout (label: string) (value: unit -> string) : DomItem =
 ///
 /// This is the general form, for a value that is not simply a source's contents.
 let peekedWith (repaint: Repaint) (label: string) (value: unit -> string) : DomItem =
-    readout
-        label
-        (fun () ->
-            repaint.Track()
-            value ()
-        )
+    quiet (fun () ->
+        readout
+            label
+            (fun () ->
+                repaint.Track()
+                value ()
+            )
+    )
 
 /// The common case: show what a source currently holds, without becoming one of
 /// its observers. Takes the `Var` or `Signal` itself - every call site was
@@ -175,39 +189,41 @@ type Trace() =
 /// The trace as a strip: every computation that COULD have run, in graph order,
 /// each showing where it came in the sequence or that it was skipped.
 let traceStrip (repaint: Repaint) (trace: Trace) (names: string list) : DomItem =
-    Html.div
-        [
-            attr.className "trace"
+    quiet (fun () ->
+        Html.div
+            [
+                attr.className "trace"
 
-            for name in names do
-                Html.div
-                    [
-                        attr.className "trace-step"
+                for name in names do
+                    Html.div
+                        [
+                            attr.className "trace-step"
 
-                        attr.classList (fun () ->
-                            repaint.Track()
-                            [ "is-skipped", (trace.PositionOf name).IsNone ]
-                        )
+                            attr.classList (fun () ->
+                                repaint.Track()
+                                [ "is-skipped", (trace.PositionOf name).IsNone ]
+                            )
 
-                        Html.span
-                            [
-                                attr.className "trace-order"
-                                Html.text (fun () ->
-                                    repaint.Track()
+                            Html.span
+                                [
+                                    attr.className "trace-order"
+                                    Html.text (fun () ->
+                                        repaint.Track()
 
-                                    match trace.PositionOf name with
-                                    | Some position -> string position
-                                    | None -> "-"
-                                )
-                            ]
+                                        match trace.PositionOf name with
+                                        | Some position -> string position
+                                        | None -> "-"
+                                    )
+                                ]
 
-                        Html.span
-                            [
-                                attr.className "trace-name"
-                                Html.text name
-                            ]
-                    ]
-        ]
+                            Html.span
+                                [
+                                    attr.className "trace-name"
+                                    Html.text name
+                                ]
+                        ]
+            ]
+    )
 
 /// An append-only log, for showing how many times something fired.
 ///
@@ -224,26 +240,29 @@ type Log() =
     member _.Count = List.length (lines.Peek())
 
 let logPane (log: Log) : DomItem =
-    Html.div
-        [
-            attr.className "log"
+    quiet (fun () ->
+        Html.div
+            [
+                attr.className "log"
 
-            // Follow the tail. The effect reads `Lines`, so it re-runs on every
-            // append - but it has to scroll AFTER the new row exists, and the
-            // row is appended by a different binding on the same signal. One
-            // macrotask is the cheap way to be second.
-            attr.ref (fun el ->
-                Signal.effect (fun () ->
-                    log.Lines.Value |> ignore
+                // Follow the tail. The effect reads `Lines`, so it re-runs on every
+                // append - but it has to scroll AFTER the new row exists, and the
+                // row is appended by a different binding on the same signal. One
+                // macrotask is the cheap way to be second.
+                attr.ref (fun el ->
+                    Signal.effect (fun () ->
+                        log.Lines.Value |> ignore
 
-                    window.setTimeout ((fun () -> el.scrollTop <- el.scrollHeight), 0) |> ignore
+                        window.setTimeout ((fun () -> el.scrollTop <- el.scrollHeight), 0)
+                        |> ignore
+                    )
+                    |> ignore
                 )
-                |> ignore
-            )
 
-            Html.each (
-                (fun () -> log.Lines.Value |> List.toArray |> Array.mapi (fun i l -> i, l)),
-                fst,
-                (fun (_, line: string) -> Html.div [ Html.text line ])
-            )
-        ]
+                Html.each (
+                    (fun () -> log.Lines.Value |> List.toArray |> Array.mapi (fun i l -> i, l)),
+                    fst,
+                    (fun (_, line: string) -> Html.div [ Html.text line ])
+                )
+            ]
+    )

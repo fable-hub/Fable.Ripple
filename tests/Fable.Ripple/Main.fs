@@ -13,6 +13,9 @@ let main _ =
                 KeyMap.tests
                 Signal.tests
                 Ownership.tests
+#if DEBUG
+                Debug.tests
+#endif
             ]
         )
 

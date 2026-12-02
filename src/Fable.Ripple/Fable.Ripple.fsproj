@@ -11,17 +11,21 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Fable.Ripple.Dom" />
     <InternalsVisibleTo Include="Fable.Ripple.Tests" />
+    <InternalsVisibleTo Include="Fable.Ripple.Devtools" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="Internal/KeyMap.fs" />
     <Compile Include="ReactiveNode.fs" />
+    <Compile Include="DebugTypes.fs" />
+    <Compile Include="Internal/Diagnostics.fs" />
     <Compile Include="Internal/Graph.fs" />
     <Compile Include="Internal/Tracking.fs" />
     <Compile Include="Internal/Scheduler.fs" />
     <Compile Include="Internal/Scope.fs" />
     <Compile Include="Types.fs" />
     <Compile Include="Api.fs" />
+    <Compile Include="Debug.fs" />
     <Compile Include="Builder.fs" />
   </ItemGroup>
 

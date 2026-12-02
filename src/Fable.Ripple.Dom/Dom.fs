@@ -6,6 +6,7 @@ open Glutinum.Web
 open type Glutinum.Web.Exports
 open Fable.Core
 open Fable.Ripple
+open Fable.Ripple.Internal
 
 /// Low-level DOM binding built directly on the signal core - no intermediate
 /// VNode. Reactive bindings are `Signal.effect`s; list rows and dynamic subtrees
@@ -28,11 +29,11 @@ module Dom =
     let bindText (parent: Node) (f: unit -> string) =
         let t = document.createTextNode ""
         parent.appendChild t |> ignore
-        Signal.autorun (fun () -> t.nodeValue <- Some(f ()))
+        Binding.autorunOn "text" "" t (fun () -> t.nodeValue <- Some(f ()))
 
     /// Reactive attribute.
     let bindAttr (e: HTMLElement) (name: string) (f: unit -> string) =
-        Signal.autorun (fun () -> e.setAttribute (name, f ()))
+        Binding.autorunOn "attr" name e (fun () -> e.setAttribute (name, f ()))
 
     (*
         Keyed list reconciliation (Solid `<For>` model): the list is driven by a
@@ -123,6 +124,11 @@ module Dom =
         let mutable generation = 0
 
         let make (item: 'a) (index: int) : Row =
+#if DEBUG
+            if Diagnostics.enabled then
+                Diagnostics.describeScope "row" (box (keyOf item))
+#endif
+
             let node, dispose = Signal.root (fun () -> render item)
 
             let row =
@@ -428,6 +434,11 @@ module Dom =
 
         // The reconcile itself is an effect over the items signal.
         let sub = Signal.effect (fun () -> reconcile (getItems ()))
+
+#if DEBUG
+        if Diagnostics.enabled then
+            Diagnostics.attachBinding (unbox sub) "each" (box parent)
+#endif
 
         let disposeAll () =
             sub.Dispose()
