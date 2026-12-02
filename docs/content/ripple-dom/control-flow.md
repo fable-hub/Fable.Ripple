@@ -233,3 +233,21 @@ Three items that are not elements:
 - `Html.node`{fsharp} splices in a `Node`{fsharp} built elsewhere - SVG, a server-rendered fragment, or the output of a non-Fable library.
 
 `Html.node`{fsharp} follows the usual DOM rule: a node that is already mounted is moved, not copied.
+
+## Optional items
+
+`Html.ofOption`{fsharp} renders `Some`{fsharp} with a function and `None`{fsharp} as `Html.none`{fsharp}. Attributes and handlers are items too, so it also works for an optional attribute:
+
+```fsharp
+Html.div
+    [
+        cli |> Html.ofOption (fun cli -> Html.code [ Html.text cli ])
+        onToggle |> Html.ofOption (fun onToggle -> on.click (fun _ -> onToggle ()))
+    ]
+```
+
+For an option in a signal, give `Html.ofOption`{fsharp} to `Html.switch`{fsharp}:
+
+```fsharp
+Html.switch notice (Html.ofOption (fun text -> Html.p [ Html.text text ]))
+```

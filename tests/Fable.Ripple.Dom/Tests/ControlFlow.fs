@@ -132,6 +132,26 @@ let tests =
                     )
 
                     testComponent (
+                        "ofOption renders Some and nothing for None, also under a switch",
+                        "OfOption",
+                        fun root ->
+                            promise {
+                                do! assertLocator (root.locator "#static") (haveText "static")
+
+                                do!
+                                    assertLocator
+                                        (root.locator "#static")
+                                        (haveAttribute "data-flag" "flag")
+
+                                do! assertLocator (root.locator "#notice") (haveText "saved")
+                                do! click (root.locator "#clear")
+                                do! assertLocator (root.locator "#notice") (haveCount 0)
+                                do! click (root.locator "#set")
+                                do! assertLocator (root.locator "#notice") (haveText "sent")
+                            }
+                    )
+
+                    testComponent (
                         "switch rebuilds on Notify, not on an equal write",
                         "SwitchNotify",
                         fun root ->

@@ -334,6 +334,12 @@ type Html =
     /// Empty item, renders nothing.
     static member none: DomItem = Empty emptyMarker
 
+    /// `render value` for `Some value`, `Html.none` for `None`.
+    static member ofOption (render: 'a -> DomItem) (value: 'a option) : DomItem =
+        match value with
+        | Some value -> render value
+        | None -> Html.none
+
     /// Splice a `Node` built elsewhere - SVG, a server-rendered fragment, or the
     /// output of a non-Fable library - as a child. Standard DOM rules apply: a node
     /// already mounted is *moved*, not copied.
