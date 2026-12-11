@@ -6,7 +6,7 @@ title: Templates
 
 The difference is how the elements are built. `Html.each`{fsharp} calls the render function for every item. `Html.template`{fsharp} calls it once, keeps the element it returns as a model, and gives every item a copy of that model. Copying a DOM element is much cheaper than building one, so a table with thousands of rows appears faster.
 
-Because the render function runs once, it does not receive an item. It receives a `Signal`{fsharp} whose value is the item of whichever row is being built or updated at the time, and the rules below follow from that.
+Because the render function runs once, it does not receive an item. It receives a `Signal`{fsharp} whose value is the item of whichever row is being built or updated at the time, and the rules below follow from that. If an item keeps its key but is no longer equal to the previous one, its row gets a new copy of the model, as with [`Html.each`](control-flow.md#items-that-change).
 
 ```fsharp live preset=app
 open Fable.Ripple
@@ -97,7 +97,7 @@ If most of a row depends on the item this way, use `Html.each`{fsharp} instead. 
 
 ## State per row
 
-A `Var`{fsharp} created at the top level of the render function is created once, when the model is built, and shared by every row. With `Html.each`{fsharp}, each row gets its own. Keep the state of a row on the item instead, as `Label`{fsharp} is in the example above.
+A `Var`{fsharp} created at the top level of the render function is created once, when the model is built, and shared by every row. If a row needs state of its own, use [`Html.eachInPlace`](control-flow.md#items-that-change): each row gets its own `Var`{fsharp}, and the row still updates in place.
 
 ## Code that runs later
 

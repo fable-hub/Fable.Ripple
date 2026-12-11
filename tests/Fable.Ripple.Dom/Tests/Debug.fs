@@ -22,6 +22,11 @@ let tests =
         "Debug",
         [
             checkGives
+                "eachInPlace warns once when a row is read at the top level of the render function"
+                "DebugTopLevelRow"
+                "1"
+
+            checkGives
                 "text and attr bindings report their kind and target"
                 "DebugBindings"
                 "text:true attr:true"

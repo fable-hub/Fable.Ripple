@@ -191,8 +191,66 @@ let private documentListener () : DomItem =
                 ]
         ]
 
+[<Fable.Core.Emit("(() => { const warn = console.warn; const calls = []; console.warn = (...args) => { calls.push(args.join(' ')); warn(...args) }; return { calls, restore: () => { console.warn = warn } } })()")>]
+let private captureWarnings () : obj = Fable.Core.Util.jsNative
+
+let private topLevelRowRead () : DomItem =
+    let captured = captureWarnings ()
+    Signal.onCleanup (fun () -> captured?restore ())
+
+    let items =
+        Var.create
+            [|
+                1
+                2
+            |]
+
+    let result = Var.create ""
+
+    let warnings () =
+        (captured?calls: string[])
+        |> Array.filter (fun w -> w.StartsWith "Html.eachInPlace:")
+        |> Array.length
+
+    Html.div
+        [
+            Html.ul
+                [
+                    attr.id "inside"
+                    Html.eachInPlace (
+                        items,
+                        id,
+                        (fun row -> Html.li [ Html.text (fun () -> string row.Value) ])
+                    )
+                ]
+            Html.ul
+                [
+                    attr.id "top-level"
+                    Html.eachInPlace (
+                        items,
+                        id,
+                        (fun row ->
+                            let value = row.Value
+                            Html.li [ Html.text (fun () -> string value) ]
+                        )
+                    )
+                ]
+            Html.button
+                [
+                    attr.id "check"
+                    on.click (fun _ -> result.Value <- string (warnings ()))
+                    Html.text "Check"
+                ]
+            Html.output
+                [
+                    attr.id "result"
+                    Html.text result
+                ]
+        ]
+
 let all: (string * (unit -> DomItem)) list =
     [
+        "DebugTopLevelRow", topLevelRowRead
         "DebugBindings", bindings
         "DebugClickTrigger", clickTrigger
         "DebugRows", rows
