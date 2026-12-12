@@ -160,7 +160,7 @@ Html.switch page (fun page ->
 
 ## Keyed lists
 
-`Html.each`{fsharp} renders one element per item and reconciles by key: an item whose key survives a change keeps its DOM node - and everything in it - rather than being rebuilt:
+`Html.each`{fsharp} renders one element per item and reconciles by key. An item that keeps its key keeps its DOM node, and everything in it:
 
 ```fsharp live preset=app
 open Fable.Ripple
@@ -221,6 +221,103 @@ Html.mount "app" app |> ignore
 ```
 
 Reversing moves the existing `<li>`{html} nodes; nothing is rebuilt - reconciliation computes the minimal set of moves. Each row runs in its own scope, disposed when its key disappears, so a `Var`{fsharp} created in the row renderer belongs to that row.
+
+### Items that change
+
+A list sees an item change only when the array holds a different item:
+
+- A field changed in place is not seen. Replace the item, or keep that field in a `Var`{fsharp}.
+- If you change the array in place and call `Notify`, `Html.each`{fsharp} and `Html.template`{fsharp} move, add and remove rows, but do not build a row again. `Html.eachInPlace`{fsharp} updates its rows.
+
+Choose the list by what must happen to a row when its item is replaced:
+
+| Function | The render function receives | When the item under a key is replaced by a different one |
+| --- | --- | --- |
+| `Html.each`{fsharp} | The item | The whole row is built again. Focus, typed text and the state created in the row are lost. |
+| `Html.eachInPlace`{fsharp} | A signal of the item | The row stays. Only the text, attributes and children that read the item are updated. |
+| [`Html.template`](templates.md) | A signal of the item, shared by every row | The whole row is copied again from the model. Focus and typed text are lost. |
+
+`Html.each`{fsharp} compares the new item with the previous one, and an equal item keeps its row. Records are compared field by field. A function is only equal to itself, so a record that holds a function created on each update gets a new row every time.
+
+`Html.eachInPlace`{fsharp} takes the same items and key function as `Html.each`{fsharp}. Its render function receives a `Signal`{fsharp} of the item, and runs when a key is added to the list. In the example below, type a note, then tick the box. The note stays, because the row is not built again:
+
+```fsharp live preset=app
+open Fable.Ripple
+open Fable.Ripple.Dom
+
+type Todo =
+    {
+        Id: int
+        Text: string
+        Done: bool
+    }
+
+let app () =
+    let todos =
+        Var.create
+            [|
+                {
+                    Id = 1
+                    Text = "Buy milk"
+                    Done = false
+                }
+                {
+                    Id = 2
+                    Text = "Write docs"
+                    Done = false
+                }
+            |]
+
+    let toggle id =
+        todos.Value <-
+            todos.Value
+            |> Array.map (fun todo ->
+                if todo.Id = id then
+                    { todo with Done = not todo.Done }
+                else
+                    todo
+            )
+
+    Html.ul
+        [
+            Html.eachInPlace (
+                todos,
+                _.Id,
+                fun todo ->
+                    let note = Var.create ""
+
+                    Html.li
+                        [
+                            Html.input
+                                [
+                                    attr.type' "checkbox"
+                                    attr.checked' (fun () -> todo.Value.Done)
+                                    on.click (fun _ -> toggle todo.Value.Id)
+                                ]
+                            Html.text (fun () -> todo.Value.Text)
+                            Html.input
+                                [
+                                    attr.placeholder "Note"
+                                    attr.bindValue note
+                                ]
+                        ]
+            )
+        ]
+
+Html.mount "app" app |> ignore
+```
+
+Read the item inside a binding. A read at the top level of the render function runs once, so the row never updates. A Debug build writes a warning to the console the first time it happens in a list. Compare these two render functions:
+
+```fsharp
+// Frozen: the item is read once, when the row is built
+fun todo ->
+    let todo = todo.Value
+    Html.li [ Html.text (fun () -> todo.Text) ]
+
+// Updates: the item is read by the binding
+fun todo -> Html.li [ Html.text (fun () -> todo.Value.Text) ]
+```
 
 There is no index-keyed variant and no fallback slot: an empty array renders nothing, and an empty state is an `Html.show`{fsharp} on the emptiness, in plain F#.
 

@@ -44,7 +44,7 @@ module Dom =
 
     /// One rendered list row: its element, the scope owning its effects, and the
     /// bookkeeping the diff needs.
-    type private Row =
+    type private Row<'a> =
         {
             mutable Node: HTMLElement
             Dispose: IDisposable
@@ -100,36 +100,130 @@ module Dom =
                 keep.[k] <- true
                 k <- prev.[k]
 
-    /// Render `items` into `parent` (rows placed before `anchor`, `None` to
-    /// append). Each row's `render` runs in its own `Signal.root`, disposed
-    /// when the row leaves or the enclosing scope tears down.
-    let keyedEach
+    let private unseen = obj ()
+
+#if DEBUG
+    /// A row signal that warns when it is read at the top level of the render function.
+    type private WatchedRow<'a>(inner: Signal<'a>, atTopLevel: unit -> bool, warn: unit -> unit) =
+        interface Signal<'a> with
+            member _.Value =
+                if atTopLevel () then
+                    warn ()
+
+                inner.Value
+
+            member _.Peek() = inner.Peek()
+#endif
+
+    let private keyedEachWith
         (parent: Node)
         (anchor: Node option)
         (getItems: unit -> 'a[])
         (keyOf: 'a -> 'k)
         (render: 'a -> HTMLElement)
+        (renderCell: Signal<'a> -> HTMLElement)
         : IDisposable
         =
         // Key -> row, needed only to resolve a key that moved. The append fast path
         // never looks anything up, so the index is built on demand the first time a
         // real diff runs (one Dictionary insert per row is ~4% of a mount) and kept
         // current from then on.
-        let byKey = Fable.Ripple.Internal.KeyMap<'k, Row>()
+        let byKey = Fable.Ripple.Internal.KeyMap<'k, Row<'a>>()
         let mutable indexed = false
         let mutable order: 'k[] = [||]
         // Rows parallel to `order`, so the diff can reach a row by index instead
         // of hashing its key.
-        let mutable rows: Row[] = [||]
+        let mutable rows: Row<'a>[] = [||]
         let mutable generation = 0
+        // The items of the last reconcile, parallel to `order`.
+        let mutable previous: 'a[] = [||]
+        // Pairs of new and old index of the surviving rows whose item is another object.
+        let replaced = ResizeArray<int>()
+        let signalRows = not (isNull (box renderCell))
 
-        let make (item: 'a) (index: int) : Row =
+        let source: Signal<'a[]> =
+            if signalRows then
+                Signal.computedWith (fun _ _ -> false) getItems
+            else
+                Unchecked.defaultof<_>
+
+        let positions: Signal<KeyMap<'k, int>> =
+            if signalRows then
+                Signal.computedWith
+                    (fun _ _ -> false)
+                    (fun () ->
+                        let items = source.Value
+                        let map = KeyMap<'k, int>()
+
+                        for i in 0 .. items.Length - 1 do
+                            map.Set(keyOf items.[i], i + 1)
+
+                        map
+                    )
+            else
+                Unchecked.defaultof<_>
+
+        let itemSignal (item: 'a) : Signal<'a> =
+            let key = keyOf item
+            let mutable last = item
+
+            Signal.computedWith
+                (fun a b -> obj.Equals(a, b))
+                (fun () ->
+                    let items = source.Value
+                    // Positions are stored from 1: a missing key reads as 0 once compiled.
+                    let position = positions.Value.Get key
+
+                    // A key that left keeps its last item until its row is disposed.
+                    if position > 0 then
+                        last <- items.[position - 1]
+
+                    last
+                )
+
+#if DEBUG
+        // The list effect, while a row's render function runs at its top level.
+        let mutable rendering: ReactiveNode voption = ValueNone
+        let mutable warned = false
+
+        let atTopLevel () =
+            match rendering, Tracking.observer () with
+            | ValueSome list, ValueSome reader -> obj.ReferenceEquals(list, reader)
+            | _ -> false
+
+        let warn () =
+            if not warned then
+                warned <- true
+
+                Fable.Core.JS.console.warn (
+                    "Html.eachInPlace: the row was read at the top level of the render function, so the value is frozen and the row does not update. Read it inside a binding: Html.text (fun () -> row.Value.Name)."
+                )
+
+        let renderRow (item: 'a) =
+            let previous = rendering
+            rendering <- Tracking.observer ()
+
+            try
+                renderCell (WatchedRow(itemSignal item, atTopLevel, warn))
+            finally
+                rendering <- previous
+#else
+        let renderRow (item: 'a) = renderCell (itemSignal item)
+#endif
+
+        let make (item: 'a) (index: int) : Row<'a> =
 #if DEBUG
             if Diagnostics.enabled then
                 Diagnostics.describeScope "row" (box (keyOf item))
 #endif
 
-            let node, dispose = Signal.root (fun () -> render item)
+            let node, dispose =
+                Signal.root (fun () ->
+                    if signalRows then
+                        renderRow item
+                    else
+                        render item
+                )
 
             let row =
                 {
@@ -156,7 +250,23 @@ module Dom =
 
         // Is the previous order a prefix of the new keys (a pure append / a fresh
         // build from empty)? Then we can skip the full diff entirely.
-        let isAppendOf (newKeys: 'k[]) =
+        let inline note (items: 'a[]) (newIndex: int) (oldIndex: int) =
+            if not (obj.ReferenceEquals(previous.[oldIndex], items.[newIndex])) then
+                replaced.Add newIndex
+                replaced.Add oldIndex
+
+        // `keyOf` is assumed pure: the same item has the same key.
+        let inline sameKey (newKeys: 'k[]) (items: 'a[]) (newIndex: int) (oldIndex: int) =
+            if obj.ReferenceEquals(previous.[oldIndex], items.[newIndex]) then
+                true
+            elif obj.Equals(order.[oldIndex], newKeys.[newIndex]) then
+                replaced.Add newIndex
+                replaced.Add oldIndex
+                true
+            else
+                false
+
+        let isAppendOf (newKeys: 'k[]) (items: 'a[]) =
             if order.Length > newKeys.Length then
                 false
             else
@@ -164,22 +274,29 @@ module Dom =
                 let mutable i = 0
 
                 while ok && i < order.Length do
-                    if not (obj.Equals(order.[i], newKeys.[i])) then
+                    if not (sameKey newKeys items i i) then
                         ok <- false
 
                     i <- i + 1
 
+                if not ok then
+                    replaced.Clear()
+
                 ok
 
-        let isSameBetween (newKeys: 'k[]) (first: int) (last: int) =
+        let isSameBetween (newKeys: 'k[]) (items: 'a[]) (first: int) (last: int) =
+            let noted = replaced.Count
             let mutable ok = true
             let mutable i = first
 
             while ok && i <= last do
-                if not (obj.Equals(order.[i], newKeys.[i])) then
+                if not (sameKey newKeys items i i) then
                     ok <- false
 
                 i <- i + 1
+
+            if not ok then
+                replaced.RemoveRange(noted, replaced.Count - noted)
 
             ok
 
@@ -226,7 +343,7 @@ module Dom =
             // The general middle diff (prefix/suffix already trimmed), factored out
             // so the fast paths can bypass it entirely.
             let diffMiddle (start: int) (endOld: int) (endNew: int) =
-                let newRows = Array.zeroCreate<Row> n
+                let newRows = Array.zeroCreate<Row<'a>> n
 
                 for i in 0 .. start - 1 do
                     newRows.[i] <- rows.[i]
@@ -257,7 +374,7 @@ module Dom =
 
                     // Same key still at this index - the bulk of a swap or an
                     // in-place edit - so reuse the row without hashing.
-                    if i <= endOld && obj.Equals(order.[i], k) then
+                    if i <= endOld && sameKey newKeys items i i then
                         let e = rows.[i]
                         e.Seen <- generation
                         newRows.[i] <- e
@@ -269,11 +386,17 @@ module Dom =
                         reindex ()
 
                         match byKey.TryGet k with
-                        | ValueSome e ->
+                        // An item whose key was changed by mutation leaves a stale entry, as the reference compare skips its key.
+                        | ValueSome e when
+                            e.Index < order.Length
+                            && obj.ReferenceEquals(rows.[e.Index], e)
+                            && obj.Equals(order.[e.Index], k)
+                            ->
+                            note items i e.Index
                             e.Seen <- generation
                             newRows.[i] <- e
                             srcIdx.[i - start] <- e.Index
-                        | ValueNone ->
+                        | _ ->
                             let e = make items.[i] i
                             e.Seen <- generation
                             byKey.Set(k, e)
@@ -347,10 +470,10 @@ module Dom =
 
             // Fast path: pure append (incl. first build). Create only the new tail
             // and insert it in one DocumentFragment - O(added), not O(list).
-            else if isAppendOf newKeys then
+            else if isAppendOf newKeys items then
                 if n > order.Length then
                     let frag = document.createDocumentFragment ()
-                    let newRows = Array.zeroCreate<Row> n
+                    let newRows = Array.zeroCreate<Row<'a>> n
 
                     for i in 0 .. order.Length - 1 do
                         newRows.[i] <- rows.[i]
@@ -377,17 +500,42 @@ module Dom =
                 let mutable start = 0
                 let lim = min order.Length n
 
-                while start < lim && obj.Equals(order.[start], newKeys.[start]) do
-                    start <- start + 1
+                let mutable trimming = true
+
+                while trimming do
+                    while start < lim && obj.ReferenceEquals(previous.[start], items.[start]) do
+                        start <- start + 1
+
+                    if start < lim && obj.Equals(order.[start], newKeys.[start]) then
+                        replaced.Add start
+                        replaced.Add start
+                        start <- start + 1
+                    else
+                        trimming <- false
 
                 let mutable endOld = order.Length - 1
                 let mutable endNew = n - 1
 
-                while endOld >= start
-                      && endNew >= start
-                      && obj.Equals(order.[endOld], newKeys.[endNew]) do
-                    endOld <- endOld - 1
-                    endNew <- endNew - 1
+                trimming <- true
+
+                while trimming do
+                    while endOld >= start
+                          && endNew >= start
+                          && obj.ReferenceEquals(previous.[endOld], items.[endNew]) do
+                        endOld <- endOld - 1
+                        endNew <- endNew - 1
+
+                    if
+                        endOld >= start
+                        && endNew >= start
+                        && obj.Equals(order.[endOld], newKeys.[endNew])
+                    then
+                        replaced.Add endNew
+                        replaced.Add endOld
+                        endOld <- endOld - 1
+                        endNew <- endNew - 1
+                    else
+                        trimming <- false
 
                 // Full-replace fast path: no common prefix or suffix AND the key sets
                 // are disjoint, so the diff would remove every old row and create
@@ -398,8 +546,10 @@ module Dom =
                     && start < endNew
                     && obj.Equals(order.[start], newKeys.[endNew])
                     && obj.Equals(order.[endNew], newKeys.[start])
-                    && isSameBetween newKeys (start + 1) (endNew - 1)
+                    && isSameBetween newKeys items (start + 1) (endNew - 1)
                 then
+                    note items start endNew
+                    note items endNew start
                     let a = rows.[start]
                     let b = rows.[endNew]
                     let afterB: Node option = unbox b.Node.nextSibling
@@ -417,7 +567,7 @@ module Dom =
                     removeAllRowNodes ()
 
                     let frag = document.createDocumentFragment ()
-                    let newRows = Array.zeroCreate<Row> n
+                    let newRows = Array.zeroCreate<Row<'a>> n
 
                     for i in 0 .. n - 1 do
                         let e = make items.[i] i
@@ -432,8 +582,53 @@ module Dom =
                 else
                     diffMiddle start endOld endNew
 
-        // The reconcile itself is an effect over the items signal.
-        let sub = Signal.effect (fun () -> reconcile (getItems ()))
+        let refresh (items: 'a[]) =
+            let mutable p = 0
+
+            while p < replaced.Count do
+                let i = replaced.[p]
+                let item = items.[i]
+
+                if not (obj.Equals(previous.[replaced.[p + 1]], item)) then
+                    let row = rows.[i]
+                    let fresh = make item i
+                    fresh.Seen <- row.Seen
+                    parent.insertBefore (fresh.Node, Some(row.Node :> Node)) |> ignore
+                    row.Dispose.Dispose()
+                    parent.removeChild row.Node |> ignore
+                    rows.[i] <- fresh
+
+                    if indexed then
+                        byKey.Set(order.[i], fresh)
+
+                p <- p + 2
+
+            replaced.Clear()
+
+        let sub =
+            Signal.effect (fun () ->
+                let items =
+                    if signalRows then
+                        source.Value
+                    else
+                        getItems ()
+
+                // The same array, changed in place: what it held before is gone.
+                let changedInPlace = obj.ReferenceEquals(previous, items)
+
+                if changedInPlace then
+                    previous <- Array.create order.Length (unbox<'a> unseen)
+
+                replaced.Clear()
+                reconcile items
+
+                if signalRows || changedInPlace then
+                    replaced.Clear()
+                else
+                    refresh items
+
+                previous <- items
+            )
 
 #if DEBUG
         if Diagnostics.enabled then
@@ -452,6 +647,11 @@ module Dom =
             indexed <- false
             order <- [||]
             rows <- [||]
+            previous <- [||]
+
+            if signalRows then
+                Graph.dispose (unbox<ReactiveNode> positions)
+                Graph.dispose (unbox<ReactiveNode> source)
 
         // Tear the whole list down with the enclosing component scope, too.
         Signal.onCleanup disposeAll
@@ -459,3 +659,29 @@ module Dom =
         { new IDisposable with
             member _.Dispose() = disposeAll ()
         }
+
+    /// Render `items` into `parent` (rows placed before `anchor`, `None` to
+    /// append). Each row's `render` runs in its own `Signal.root`, disposed
+    /// when the row leaves or the enclosing scope tears down. A row whose key
+    /// survives but whose item is no longer equal is rendered again.
+    let keyedEach
+        (parent: Node)
+        (anchor: Node option)
+        (getItems: unit -> 'a[])
+        (keyOf: 'a -> 'k)
+        (render: 'a -> HTMLElement)
+        : IDisposable
+        =
+        keyedEachWith parent anchor getItems keyOf render Unchecked.defaultof<_>
+
+    /// `keyedEach` whose `render` gets a signal of the row's item: a row whose
+    /// key survives keeps its element and its scope, and the signal takes the new item.
+    let keyedEachInPlace
+        (parent: Node)
+        (anchor: Node option)
+        (getItems: unit -> 'a[])
+        (keyOf: 'a -> 'k)
+        (render: Signal<'a> -> HTMLElement)
+        : IDisposable
+        =
+        keyedEachWith parent anchor getItems keyOf Unchecked.defaultof<_> render

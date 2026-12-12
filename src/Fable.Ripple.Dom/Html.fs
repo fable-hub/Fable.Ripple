@@ -348,8 +348,7 @@ type Html =
     /// Group children with no wrapper element - splices `items` into the parent.
     static member fragment(items: DomItem list) : DomItem = Apply(fun e -> applyItems e items)
 
-    /// Reactive keyed list: one element per item, reconciled by key.
-    static member each(getItems: unit -> 'a[], keyOf: 'a -> 'k, render: 'a -> DomItem) : DomItem =
+    static member private keyedList(build: Node -> Node -> unit) : DomItem =
         Apply(fun parent ->
             // An anchor, not `None`: rows are inserted before it rather than
             // appended, so a list that is empty when it is built still puts its
@@ -357,14 +356,7 @@ type Html =
             let anchor = document.createComment "each" :> Node
             parent.appendChild anchor |> ignore
 
-            let build (anchor: Node) =
-                Dom.keyedEach
-                    anchor.parentNode.Value
-                    (Some anchor)
-                    getItems
-                    keyOf
-                    (fun x -> toElement (render x))
-                |> ignore
+            let build (anchor: Node) = build anchor.parentNode.Value anchor
 
             if Recording.active then
                 Recording.splice anchor build
@@ -372,13 +364,67 @@ type Html =
                 build anchor
         )
 
-    /// Reactive keyed list driven by a signal of items.
+    /// <summary>Reactive keyed list: one element per item, reconciled by key.</summary>
+    /// <remarks>An item that keeps its key keeps its element. When the item under
+    /// that key is no longer equal to the previous one, its element is built again
+    /// with <c>render</c>: focus, typed text and state created in <c>render</c> are lost.
+    /// An array changed in place and sent with <c>Notify</c> moves, adds and removes
+    /// elements, but does not build an element again.
+    /// Use <c>Html.eachInPlace</c> to update the element in place.</remarks>
+    static member each(getItems: unit -> 'a[], keyOf: 'a -> 'k, render: 'a -> DomItem) : DomItem =
+        Html.keyedList (fun parent anchor ->
+            Dom.keyedEach parent (Some anchor) getItems keyOf (fun x -> toElement (render x))
+            |> ignore
+        )
+
+    /// <summary>Reactive keyed list driven by a signal of items.</summary>
+    /// <remarks>An item that keeps its key keeps its element. When the item under
+    /// that key is no longer equal to the previous one, its element is built again
+    /// with <c>render</c>: focus, typed text and state created in <c>render</c> are lost.
+    /// An array changed in place and sent with <c>Notify</c> moves, adds and removes
+    /// elements, but does not build an element again.
+    /// Use <c>Html.eachInPlace</c> to update the element in place.</remarks>
     static member each(items: Signal<'a[]>, keyOf: 'a -> 'k, render: 'a -> DomItem) : DomItem =
         Html.each ((fun () -> items.Value), keyOf, render)
 
-    /// Reactive keyed list whose row is described once: `render` runs one time
-    /// against a row signal, and every item gets a clone of the result with the
-    /// row's bindings attached. Read the row inside a function only.
+    /// <summary>Reactive keyed list whose <c>render</c> gets a signal of the item.</summary>
+    /// <remarks><c>render</c> runs when a key is added. When the item under that key changes,
+    /// the signal takes the new item and only the bindings that read it run again.
+    /// The element, and any state created in <c>render</c>, are kept. Read the signal
+    /// inside a binding: a read at the top level of <c>render</c> is frozen.</remarks>
+    static member eachInPlace
+        (getItems: unit -> 'a[], keyOf: 'a -> 'k, render: Signal<'a> -> DomItem)
+        : DomItem
+        =
+        Html.keyedList (fun parent anchor ->
+            Dom.keyedEachInPlace
+                parent
+                (Some anchor)
+                getItems
+                keyOf
+                (fun x -> toElement (render x))
+            |> ignore
+        )
+
+    /// <summary><c>eachInPlace</c> driven by a signal of items.</summary>
+    /// <remarks><c>render</c> runs when a key is added. When the item under that key changes,
+    /// the signal takes the new item and only the bindings that read it run again.
+    /// The element, and any state created in <c>render</c>, are kept. Read the signal
+    /// inside a binding: a read at the top level of <c>render</c> is frozen.</remarks>
+    static member eachInPlace
+        (items: Signal<'a[]>, keyOf: 'a -> 'k, render: Signal<'a> -> DomItem)
+        : DomItem
+        =
+        Html.eachInPlace ((fun () -> items.Value), keyOf, render)
+
+    /// <summary>Reactive keyed list whose row is described once: <c>render</c> runs one
+    /// time against a row signal, and every item gets a clone of the result with the
+    /// row's bindings attached.</summary>
+    /// <remarks>Read the row inside a function only. When the item under a key is no
+    /// longer equal to the previous one, its row is cloned again: focus and typed text
+    /// are lost. An array changed in place and sent with <c>Notify</c> does not clone a
+    /// row again. State created in <c>render</c> is shared by every row. Use
+    /// <c>Html.eachInPlace</c> to update a row in place, or for state per row.</remarks>
     static member template
         (getItems: unit -> 'a[], keyOf: 'a -> 'k, render: Signal<'a> -> DomItem)
         : DomItem
@@ -430,7 +476,7 @@ type Html =
                 build anchor
         )
 
-    /// `template` driven by a signal of items.
+    /// <summary><c>template</c> driven by a signal of items.</summary>
     static member template
         (items: Signal<'a[]>, keyOf: 'a -> 'k, render: Signal<'a> -> DomItem)
         : DomItem
