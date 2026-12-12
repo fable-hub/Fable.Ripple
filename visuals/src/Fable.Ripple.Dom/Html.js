@@ -1,11 +1,11 @@
 
 import { class_type } from "../../fable_modules/fable-library-js.5.28.0/Reflection.js";
-import { EmptyMarker, Base_Recording_splice, Base_toElement, Base_applyItems, Base_emptyMarker, Base_Recording_text, Base_Recording_active, Base_createElement } from "./Base.js";
+import { EmptyMarker, Base_toElement, Base_Recording_splice, Base_applyItems, Base_emptyMarker, Base_Recording_text, Base_Recording_active, Base_createElement } from "./Base.js";
 import { Exception, disposeSafe, defaultOf } from "../../fable_modules/fable-library-js.5.28.0/Util.js";
 import { Signal_untracked, Signal_computed, Signal_onCleanup, Signal_root, Signal_autorunKept } from "../Fable.Ripple/Api.js";
 import { singleton } from "../../fable_modules/fable-library-js.5.28.0/List.js";
 import { ofNullable, value as value_3 } from "../../fable_modules/fable-library-js.5.28.0/Option.js";
-import { keyedEach } from "./Dom.js";
+import { keyedEachInPlace, keyedEach } from "./Dom.js";
 import { Template_compile } from "./Template.js";
 import { concat } from "../../fable_modules/fable-library-js.5.28.0/String.js";
 
@@ -660,23 +660,29 @@ export function Html_fragment_Z714D7FBE(items) {
     };
 }
 
+function Html_keyedList_3E2948BC(build) {
+    return (parent) => {
+        const anchor = document.createComment("each");
+        parent.appendChild(anchor);
+        const build_1 = (anchor_1) => {
+            build(value_3(anchor_1.parentNode), anchor_1);
+        };
+        if (Base_Recording_active()) {
+            Base_Recording_splice(anchor, build_1);
+        }
+        else {
+            build_1(anchor);
+        }
+    };
+}
+
 /**
  * Reactive keyed list: one element per item, reconciled by key.
  */
 export function Html_each_Z7426A257(getItems, keyOf, render) {
-    return (parent) => {
-        const anchor = document.createComment("each");
-        parent.appendChild(anchor);
-        const build = (anchor_1) => {
-            keyedEach(value_3(anchor_1.parentNode), anchor_1, getItems, keyOf, (x) => Base_toElement(render(x)));
-        };
-        if (Base_Recording_active()) {
-            Base_Recording_splice(anchor, build);
-        }
-        else {
-            build(anchor);
-        }
-    };
+    return Html_keyedList_3E2948BC((parent, anchor) => {
+        keyedEach(parent, anchor, getItems, keyOf, (x) => Base_toElement(render(x)));
+    });
 }
 
 /**
@@ -687,9 +693,25 @@ export function Html_each_Z415C6E8C(items, keyOf, render) {
 }
 
 /**
- * Reactive keyed list whose row is described once: `render` runs one time
- * against a row signal, and every item gets a clone of the result with the
- * row's bindings attached. Read the row inside a function only.
+ * Reactive keyed list whose <c>render</c> gets a signal of the item.
+ */
+export function Html_eachInPlace_19CC1398(getItems, keyOf, render) {
+    return Html_keyedList_3E2948BC((parent, anchor) => {
+        keyedEachInPlace(parent, anchor, getItems, keyOf, (x) => Base_toElement(render(x)));
+    });
+}
+
+/**
+ * <c>eachInPlace</c> driven by a signal of items.
+ */
+export function Html_eachInPlace_2CB6DF45(items, keyOf, render) {
+    return Html_eachInPlace_19CC1398(() => items.Value, keyOf, render);
+}
+
+/**
+ * Reactive keyed list whose row is described once: <c>render</c> runs one
+ * time against a row signal, and every item gets a clone of the result with the
+ * row's bindings attached.
  */
 export function Html_template_19CC1398(getItems, keyOf, render) {
     return (parent) => {
@@ -709,7 +731,7 @@ export function Html_template_19CC1398(getItems, keyOf, render) {
 }
 
 /**
- * `template` driven by a signal of items.
+ * <c>template</c> driven by a signal of items.
  */
 export function Html_template_2CB6DF45(items, keyOf, render) {
     return Html_template_19CC1398(() => items.Value, keyOf, render);

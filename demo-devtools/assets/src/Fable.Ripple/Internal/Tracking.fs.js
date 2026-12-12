@@ -139,6 +139,12 @@ function recompute(node) {
 		}
 	}
 }
+/**
+* The node whose reads are being tracked, if any.
+*/
+function observer() {
+	return current;
+}
 function untracked(fn) {
 	const prev = current;
 	const prevOwner = untrackedOwner;
@@ -152,6 +158,6 @@ function untracked(fn) {
 	}
 }
 //#endregion
-export { ownerNode, track, untracked, updateIfNecessary };
+export { observer, ownerNode, track, untracked, updateIfNecessary };
 
 //# sourceMappingURL=Tracking.fs.js.map

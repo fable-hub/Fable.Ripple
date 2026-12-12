@@ -181,19 +181,24 @@ function Html_fragment_Z714D7FBE(items) {
 		Base_applyItems(e, items);
 	};
 }
+function Html_keyedList_3E2948BC(build) {
+	return (parent) => {
+		const anchor = document.createComment("each");
+		parent.appendChild(anchor);
+		const build_1 = (anchor_1) => {
+			build(value(anchor_1.parentNode), anchor_1);
+		};
+		if (Base_Recording_active()) Base_Recording_splice(anchor, build_1);
+		else build_1(anchor);
+	};
+}
 /**
 * Reactive keyed list: one element per item, reconciled by key.
 */
 function Html_each_Z7426A257(getItems, keyOf, render) {
-	return (parent) => {
-		const anchor = document.createComment("each");
-		parent.appendChild(anchor);
-		const build = (anchor_1) => {
-			keyedEach(value(anchor_1.parentNode), anchor_1, getItems, keyOf, (x) => Base_toElement(render(x)));
-		};
-		if (Base_Recording_active()) Base_Recording_splice(anchor, build);
-		else build(anchor);
-	};
+	return Html_keyedList_3E2948BC((parent, anchor) => {
+		keyedEach(parent, anchor, getItems, keyOf, (x) => Base_toElement(render(x)));
+	});
 }
 /**
 * Reactive keyed list driven by a signal of items.
