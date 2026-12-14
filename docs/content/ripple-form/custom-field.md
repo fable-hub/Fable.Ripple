@@ -89,7 +89,7 @@ module Fields =
                                 |> List.toArray
                             ),
                             id,
-                            fun s -> Html.option [ attr.value s ]
+                            fun (s: string) -> Html.option [ attr.value s ]
                         )
                     ]
             ]
@@ -183,7 +183,7 @@ module Fields =
                                 |> List.toArray
                             ),
                             id,
-                            fun s -> Html.option [ attr.value s ]
+                            fun (s: string) -> Html.option [ attr.value s ]
                         )
                     ]
             ]
