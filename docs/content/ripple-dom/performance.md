@@ -2,15 +2,11 @@
 title: Performance
 ---
 
-:::note Not upstream yet
-The Fable.Ripple implementation is proposed in [pull request 2099](https://github.com/krausest/js-framework-benchmark/pull/2099) and is not part of the official benchmark yet. The numbers below come from running that implementation locally, so they are not on the published results table.
-:::
-
 Results from [js-framework-benchmark](https://github.com/krausest/js-framework-benchmark), the benchmark most JavaScript frameworks publish against. It builds a table of rows and measures the time, the memory and the bundle size of a set of operations on it.
 
-Fable.Ripple 1.0.0-beta.5 (`Fable.Ripple` and `Fable.Ripple.Dom`) is measured against the hand-written DOM implementation, two fine-grained compilers and a virtual DOM. Every entry is the keyed variant.
+Fable.Ripple.Dom 1.0.0-beta.12, with Fable.Ripple 1.0.0-beta.9, is measured against the hand-written DOM implementation, two fine-grained compilers and a virtual DOM. Every entry is the keyed variant. The [implementation](https://github.com/krausest/js-framework-benchmark/tree/master/frameworks/keyed/fable-ripple) renders the rows with `Html.template`{fsharp} and the selected row with `Signal.selector`{fsharp}.
 
-Run in Chrome on Linux. Each operation is the median of 15 measured runs after warmup, 25 for `select a row`. Memory and size are measured once. Lower is better everywhere.
+The numbers are from the [results page](https://krausest.github.io/js-framework-benchmark/current.html) of 2026-12-14, run in Chrome 158. Each operation is the median of 15 measured runs after warmup, 25 for `select a row`. Memory and size are measured once. Lower is better everywhere.
 
 The benchmark throttles the CPU on the operations that are otherwise too short to time, marked in the table below. Every framework is throttled the same way, so the ratios hold; the milliseconds in those rows are not comparable with the unthrottled ones.
 
@@ -22,9 +18,9 @@ Geometric mean of each group's ratios to `vanillajs`. 1.00 is the hand-written i
 
 | Group | vanillajs | Solid 1.9.3 | Svelte 5.42.1 | Fable.Ripple | React 19.2.0 |
 | --- | --- | --- | --- | --- | --- |
-| Operations | 1.00 | 1.08 | 1.14 | 1.14 | 1.67 |
-| Memory | 1.00 | 1.21 | 1.40 | 1.43 | 2.45 |
-| Size and startup | 1.00 | 1.20 | 2.28 | 3.02 | 10.32 |
+| Operations | 1.00 | 1.12 | 1.20 | 1.07 | 1.81 |
+| Memory | 1.00 | 1.26 | 1.45 | 1.43 | 2.54 |
+| Size and startup | 1.00 | 1.14 | 2.13 | 2.59 | 11.05 |
 
 ## Operations
 
@@ -32,17 +28,17 @@ Time in milliseconds.
 
 | Benchmark | vanillajs | Solid 1.9.3 | Svelte 5.42.1 | Fable.Ripple | React 19.2.0 |
 | --- | --- | --- | --- | --- | --- |
-| create 1,000 rows | 42.2 | 44.0 | 44.6 | 50.8 | 50.1 |
-| replace all 1,000 rows | 45.3 | 48.5 | 48.9 | 54.0 | 57.2 |
-| update every 10th row, 16 cycles (4x CPU) | 18.3 | 19.4 | 20.5 | 19.2 | 23.9 |
-| select a row (4x CPU) | 3.9 | 4.6 | 7.0 | 5.1 | 7.5 |
-| swap two rows (4x CPU) | 22.7 | 24.1 | 24.9 | 24.0 | 179.7 |
-| remove a row (2x CPU) | 19.4 | 19.7 | 20.3 | 20.1 | 21.2 |
-| create 10,000 rows | 431.1 | 451.7 | 458.0 | 512.1 | 616.2 |
-| append 1,000 rows to 1,000, 2 cycles | 46.4 | 48.4 | 48.4 | 55.0 | 56.0 |
-| clear 1,000 rows, 8 cycles (4x CPU) | 15.2 | 18.8 | 17.2 | 15.8 | 27.0 |
+| create 1,000 rows | 19.9 | 21.1 | 21.7 | 22.3 | 24.6 |
+| replace all 1,000 rows | 21.2 | 23.1 | 24.4 | 23.9 | 28.4 |
+| update every 10th row, 16 cycles (4x CPU) | 9.3 | 10.1 | 10.6 | 9.8 | 14.1 |
+| select a row (4x CPU) | 2.6 | 3.1 | 4.8 | 2.5 | 5.5 |
+| swap two rows (4x CPU) | 10.7 | 12.3 | 12.8 | 11.6 | 87.4 |
+| remove a row (2x CPU) | 9.7 | 10.2 | 10.4 | 9.7 | 11.2 |
+| create 10,000 rows | 206.9 | 220.8 | 223.3 | 225.2 | 341.6 |
+| append 1,000 rows to 1,000, 2 cycles | 22.5 | 24.5 | 24.8 | 25.0 | 28.0 |
+| clear 1,000 rows, 8 cycles (4x CPU) | 8.2 | 10.9 | 10.3 | 9.0 | 16.4 |
 
-Updating every 10th row, swapping, removing and clearing are within 10% of the hand-written implementation: each writes the nodes that changed and nothing else. Creating rows is 20% behind, at 1,000 rows and at 10,000.
+Updating every 10th row, selecting, swapping, removing and clearing are within 10% of the hand-written implementation: each writes the nodes that changed and nothing else. Creating, replacing and appending rows are 9% to 13% behind.
 
 ## Memory
 
@@ -50,11 +46,11 @@ Heap size in MB.
 
 | Benchmark | vanillajs | Solid 1.9.3 | Svelte 5.42.1 | Fable.Ripple | React 19.2.0 |
 | --- | --- | --- | --- | --- | --- |
-| after load | 0.57 | 0.60 | 0.67 | 0.70 | 1.18 |
-| after creating 1,000 rows | 1.88 | 2.68 | 2.88 | 2.92 | 4.43 |
-| after creating and clearing 1,000 rows, 5 cycles | 0.65 | 0.78 | 0.98 | 1.00 | 1.97 |
+| after load | 0.51 | 0.60 | 0.67 | 0.70 | 1.18 |
+| after creating 1,000 rows | 1.86 | 2.67 | 2.86 | 2.56 | 4.39 |
+| after creating and clearing 1,000 rows, 5 cycles | 0.65 | 0.77 | 0.99 | 1.00 | 1.95 |
 
-In this implementation a row holds one `Var`{fsharp} for its label and two reactive bindings, which is what the hand-written version does not allocate. The last row is measured after the table has been emptied, so it shows what a framework holds on to.
+In this implementation a row holds one `Var`{fsharp} for its label and three reactive bindings: the selected class, the id and the label. The hand-written version allocates none of these. The last row is measured after the table has been emptied, so it shows what a framework holds on to.
 
 ## Size and startup
 
@@ -62,8 +58,8 @@ Size of the implementation files, excluding CSS and HTTP headers.
 
 | Benchmark | vanillajs | Solid 1.9.3 | Svelte 5.42.1 | Fable.Ripple | React 19.2.0 |
 | --- | --- | --- | --- | --- | --- |
-| Uncompressed (kB) | 11.3 | 11.5 | 26.6 | 44.5 | 190.3 |
-| Brotli (kB) | 2.5 | 4.5 | 9.7 | 13.3 | 51.4 |
-| First paint (ms) | 74.0 | 70.5 | 95.4 | 97.3 | 235.0 |
+| Uncompressed (kB) | 11.3 | 11.5 | 26.6 | 32.5 | 190.3 |
+| Brotli (kB) | 2.5 | 4.5 | 9.7 | 10.5 | 51.4 |
+| First paint (ms) | 58.7 | 47.5 | 61.8 | 84.1 | 228.9 |
 
-13.3 kB brotli is the application plus `Fable.Ripple`, `Fable.Ripple.Dom` and the part of the Fable JavaScript library it uses. Solid and Svelte compile their templates away; Fable.Ripple ships its DSL as runtime code.
+10.5 kB brotli is the application plus `Fable.Ripple`, `Fable.Ripple.Dom` and the part of the Fable JavaScript library it uses. Solid and Svelte compile their templates away; Fable.Ripple ships its DSL as runtime code.
