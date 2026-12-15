@@ -2,8 +2,8 @@
 title: Performance
 ---
 
-:::note Not upstream yet
-The Fable.Ripple implementation is proposed in [pull request 2099](https://github.com/krausest/js-framework-benchmark/pull/2099) and is not part of the official benchmark yet. The numbers below come from running that implementation locally, so they are not on the published results table.
+:::note Local run
+The numbers below come from a local run of Fable.Ripple 1.0.0-beta.5. The [official results](https://krausest.github.io/js-framework-benchmark/current.html) include Fable.Ripple, with a newer version.
 :::
 
 Results from [js-framework-benchmark](https://github.com/krausest/js-framework-benchmark), the benchmark most JavaScript frameworks publish against. It builds a table of rows and measures the time, the memory and the bundle size of a set of operations on it.

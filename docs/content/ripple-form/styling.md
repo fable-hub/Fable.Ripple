@@ -9,7 +9,7 @@ The Plain renderer puts an `rf-*` class on every element it draws and ships `pla
 The package carries it under `fable/assets/`, so Fable copies it into `fable_modules` next to the package's sources, in a folder named after the package and its version:
 
 ```css
-@import "./fable_modules/Fable.Ripple.Form.Plain.1.0.0/assets/plain.css";
+@import "./fable_modules/Fable.Ripple.Form.Plain.1.0.0-beta.8/assets/plain.css";
 
 :root {
     --rf-color-accent: #0b7285;
@@ -17,7 +17,7 @@ The package carries it under `fable/assets/`, so Fable copies it into `fable_mod
 }
 ```
 
-Use the version you installed in the path. Set the variables after the import, on `:root`{css} or on any ancestor of a form.
+Use the version you installed in the path, including its suffix, such as `-beta.8`. Update the path when you update the package. Set the variables after the import, on `:root`{css} or on any ancestor of a form.
 
 ## The variables
 

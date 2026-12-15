@@ -25,6 +25,12 @@ type RemoteData<'T> =
 
 Requests come back out of order: ask for #3, then #4, and #3 may answer last. Without a guard it wins and the screen shows the wrong thing, silently. Every request captures the generation it was issued under and drops its own result if a newer one has started.
 
+The example uses [Fable.Promise](https://www.nuget.org/packages/Fable.Promise) for `Promise.create`{fsharp} and `Promise.iter`{fsharp}:
+
+```bash frame="terminal"
+dotnet add package Fable.Promise
+```
+
 Press the race button - the slow request resolves last, and is dropped:
 
 ```fsharp live preset=app
