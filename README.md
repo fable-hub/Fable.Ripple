@@ -34,9 +34,9 @@ dotnet add package Fable.Ripple.Dom --prerelease
 open Fable.Ripple
 open Fable.Ripple.Dom
 
-let count = Var.create 0
+let view () =
+    let count = Var.create 0
 
-let view =
     Html.div
         [
             Html.button
@@ -47,7 +47,7 @@ let view =
             Html.output count
         ]
 
-Html.mount "root" view
+Html.mount "root" view |> ignore
 ```
 
 [Getting started](https://fable-hub.github.io/Fable.Ripple/guide/getting-started/) sets up the project, the host page and Vite.

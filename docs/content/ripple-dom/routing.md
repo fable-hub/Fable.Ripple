@@ -6,10 +6,16 @@ title: Routing
 
 ## A hash router
 
-`HashRouter`{fsharp} takes two functions, parse and print. Pair it with [UrlParser's two-way codecs](../urlparser/two-way-codecs.md) and both come from the same definition:
+`HashRouter`{fsharp} takes two functions, parse and print. With [UrlParser's two-way codecs](../urlparser/two-way-codecs.md), both come from the same definition. UrlParser is a separate package:
+
+```bash frame="terminal"
+dotnet add package Fable.UrlParser --prerelease
+```
+
+A router for two routes:
 
 ```fsharp
-open Browser
+open type Glutinum.Web.Exports
 open Fable.Ripple.Dom
 open Fable.Ripple.Dom.Routing
 open Fable.UrlParser.UrlCodec
@@ -18,7 +24,21 @@ type Route =
     | Home
     | User of id: int
 
-// The codecs, as on the UrlParser pages.
+let userPrism: Prism<Route, int> =
+    {
+        Embed = User
+        Project =
+            function
+            | User id -> Some id
+            | _ -> None
+    }
+
+let codecs =
+    [
+        Tuple.root |> Tuple.ofCase Home
+        Tuple.path "user" |> Tuple.int |> Tuple.ofCase1 userPrism
+    ]
+
 let toUrl (route: Route) =
     match RouteCodec.tryToHash codecs route with
     | Some url -> url

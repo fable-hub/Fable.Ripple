@@ -109,7 +109,7 @@ Read the item into a local before scheduling:
 ```fsharp
 attr.ref (fun el ->
     let current = item.Value
-    window.setTimeout ((fun () -> current.Label.Value <- "seen"), 500) |> ignore
+    setTimeout ((fun () -> current.Label.Value <- "seen"), 500) |> ignore
 )
 ```
 :::

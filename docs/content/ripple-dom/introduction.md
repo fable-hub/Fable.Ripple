@@ -12,6 +12,8 @@ The demos on these pages are live. Press **Run** and the snippet is compiled by 
 dotnet add package Fable.Ripple.Dom --prerelease
 ```
 
+The DOM types come from [Glutinum.Web](https://www.nuget.org/packages/Glutinum.Web), which the package brings in. To use `document`{fsharp}, `window`{fsharp} and the other globals, add `open type Glutinum.Web.Exports`{fsharp}.
+
 ## A first component
 
 A component is a function returning a `DomItem`{fsharp}. State lives in a `Var`{fsharp}; the view reads it, and the DOM follows every write:
@@ -54,7 +56,7 @@ created. An app that runs until the page closes ignores the result.
 `Html.render`{fsharp} returns the `HTMLElement`{fsharp} instead of mounting it, for you to place yourself:
 
 ```fsharp
-open Browser
+open type Glutinum.Web.Exports
 
 let element = Html.render (counter ())
 document.body.appendChild element |> ignore
