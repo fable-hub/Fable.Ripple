@@ -86,6 +86,12 @@ module internal Tracking =
         if node.State = NodeState.Dirty then
             recompute node
 
+            // A write made by this run can leave a source stale. A stale source doesn't
+            // notify again, so an effect marked Clean above it would never be queued.
+            if node.IsEffect then
+                for i in 0 .. Graph.sourceCount node - 1 do
+                    updateIfNecessary (Graph.sourceAt node i)
+
         node.State <- NodeState.Clean
 
     and private recompute (node: ReactiveNode) =
