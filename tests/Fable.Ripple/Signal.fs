@@ -210,6 +210,37 @@ let tests =
                             ])
             )
 
+            test (
+                "an effect that writes the source of a computed it reads keeps following it",
+                fun _ ->
+                    let source = Var.create 0
+                    let derived = Signal.map id source
+                    let seen = ResizeArray<int>()
+                    let mutable isFirst = true
+
+                    use _ =
+                        Signal.effect (fun () ->
+                            seen.Add derived.Value
+
+                            if isFirst then
+                                isFirst <- false
+                                source.Value <- 10
+                        )
+
+                    source.Value <- 1
+                    source.Value <- 2
+
+                    // 10 is missing: an effect doesn't re-run for its own write.
+                    assertThat
+                        (List.ofSeq seen)
+                        (isEqualTo
+                            [
+                                0
+                                1
+                                2
+                            ])
+            )
+
             (*
                 Minimal recomputation
             *)
