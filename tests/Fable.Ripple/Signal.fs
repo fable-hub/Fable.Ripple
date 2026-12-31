@@ -230,9 +230,9 @@ let tests =
                     source.Value <- 1
                     source.Value <- 2
 
-                    // Whether 10 should be seen too is a design choice.
+                    // 10 is missing: an effect doesn't re-run for its own write.
                     assertThat
-                        (seen |> Seq.filter (fun value -> value <> 10) |> List.ofSeq)
+                        (List.ofSeq seen)
                         (isEqualTo
                             [
                                 0
